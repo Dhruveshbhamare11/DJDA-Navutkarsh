@@ -1,14 +1,32 @@
 """Unit tests for Phase 2 Hinglish / out-of-vocabulary language guard."""
 
+import os
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from backend.app import post_answer, post_route
 from backend.language_guard import check_language_guard
+from backend.predictor import IntentPredictor
 from backend.schemas import AnswerRequest, RouteRequest
 
 
 class TestLanguageGuard(unittest.TestCase):
     """Verify Devanagari, Roman Hindi, >60% OOV, Hinglish red words, and desk:* answers."""
+
+    def setUp(self) -> None:
+        # Force deterministic mock mode so CI (without backend/model/) does not enter Safe Mode.
+        self._env_patcher = patch.dict(os.environ, {"INTENTFIT_MOCK": "1"})
+        self._env_patcher.start()
+        self._pred_patcher = patch(
+            "backend.app.predictor",
+            IntentPredictor(model_dir=Path("__nonexistent_mock_dir__")),
+        )
+        self._pred_patcher.start()
+
+    def tearDown(self) -> None:
+        self._pred_patcher.stop()
+        self._env_patcher.stop()
 
     def test_devanagari_triggers_not_understood(self) -> None:
         res = check_language_guard("मेरा पैसा कट गया")
