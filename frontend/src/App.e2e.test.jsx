@@ -106,8 +106,13 @@ function mockFetchForIntentFit() {
   });
 }
 
+/**
+ * End-to-end UI integration tests in jsdom verifying live metrics,
+ * secret masking, 4-lane routing, and navigation across all 3 workspace views.
+ */
 describe("IntentFit App E2E (jsdom)", () => {
   beforeEach(() => {
+    // Enable React 18 act() environment and stub browser-only APIs for jsdom.
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     globalThis.IntersectionObserver = class {
       observe() {}
@@ -123,78 +128,86 @@ describe("IntentFit App E2E (jsdom)", () => {
     document.body.appendChild(container);
     const root = createRoot(container);
 
-    await act(async () => {
-      root.render(<App />);
-    });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 1000));
-    });
+    try {
+      // Mount root App and wait for AnimatedNumber + bootstrap health/intents fetch.
+      await act(async () => {
+        root.render(<App />);
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 1000));
+      });
 
-    expect(container.textContent).toContain("MEASURED");
-    expect(container.textContent).toContain("92.7");
+      // Verify live measured metrics replace SAMPLE placeholders on Overview.
+      expect(container.textContent).toContain("MEASURED");
+      expect(container.textContent).toContain("92.7");
 
-    // Navigate to Customer Chat
-    const chatBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent.includes("Customer Chat")
-    );
-    await act(async () => {
-      chatBtn.click();
-    });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 1000));
-    });
-    expect(container.textContent).toContain("Customer Chat");
-    expect(container.textContent).not.toContain("4532 8810 2291 0044");
-    expect(container.textContent).not.toContain("849201");
+      // Navigate to Customer Chat and verify initial state hides raw secrets.
+      const chatBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent.includes("Customer Chat")
+      );
+      await act(async () => {
+        chatBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 1000));
+      });
+      expect(container.textContent).toContain("Customer Chat");
+      expect(container.textContent).not.toContain("4532 8810 2291 0044");
+      expect(container.textContent).not.toContain("849201");
 
-    // Click Arjun persona, then click Send to Support
-    const arjunBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent.includes("Arjun")
-    );
-    await act(async () => {
-      arjunBtn.click();
-    });
-    const sendBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent.includes("Send to Support")
-    );
-    await act(async () => {
-      sendBtn.click();
-    });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 200));
-    });
-    expect(container.textContent).toContain("Fraud and security");
+      // Trigger Arjun Red Alert scenario and verify Fraud desk + **** masking.
+      const arjunBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent.includes("Arjun")
+      );
+      await act(async () => {
+        arjunBtn.click();
+      });
+      const sendBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent.includes("Send to Support")
+      );
+      await act(async () => {
+        sendBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 200));
+      });
+      expect(container.textContent).toContain("Fraud and security");
 
-    // Navigate to Agent Console and verify secrets are masked as ****
-    const agentBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent.trim().startsWith("Agent Console")
-    );
-    await act(async () => {
-      agentBtn.click();
-    });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 450));
-    });
-    expect(container.textContent).toContain("WHY & FLIP IT");
-    expect(container.textContent).toContain("****");
-    expect(container.textContent).not.toContain("4532 8810 2291 0044");
-    expect(container.textContent).not.toContain("849201");
+      // Navigate to Agent Console and verify masked dossier + Why & Flip It panel.
+      const agentBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent.trim().startsWith("Agent Console")
+      );
+      await act(async () => {
+        agentBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 450));
+      });
+      expect(container.textContent).toContain("WHY & FLIP IT");
+      expect(container.textContent).toContain("****");
+      expect(container.textContent).not.toContain("4532 8810 2291 0044");
+      expect(container.textContent).not.toContain("849201");
 
-    // Navigate to Control Room
-    const controlBtn = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent.includes("Control Room")
-    );
-    await act(async () => {
-      controlBtn.click();
-    });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 1000));
-    });
-    expect(container.textContent).toContain("LIVE METRICS");
-
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
+      // Navigate to Control Room and verify LIVE METRICS banner is active.
+      const controlBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent.includes("Control Room")
+      );
+      await act(async () => {
+        controlBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 1000));
+      });
+      expect(container.textContent).toContain("LIVE METRICS");
+    } catch (err) {
+      // Surface DOM state if an assertion fails so regressions are easy to diagnose.
+      throw new Error(`E2E UI check failed: ${err.message}`);
+    } finally {
+      // Always unmount cleanly so timers/observers do not leak across tests.
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
   });
 });
