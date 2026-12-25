@@ -1,0 +1,19 @@
+{
+  "baseline": {
+    "accuracy": 0.8042207792207792,
+    "macro_f1": 0.8030070360226931,
+    "harm_score_mean": 0.3925324675324675
+  },
+  "fine_tuned": {
+    "accuracy": 0.9275974025974026,
+    "macro_f1": 0.9273487847189156,
+    "ece_before_T": 0.016451335780612874,
+    "ece_after_T": 0.01642687615345827,
+    "shortlist_coverage": 0.9470779220779221,
+    "average_shortlist_size": 1.0883116883116883,
+    "temperature": 1.0003321170806885,
+    "qhat": 0.8689558506011963,
+    "harm_score_auto_only_mean": 0.10097402597402598,
+    "harm_score_with_lanes_mean": 0.0836038961038961
+  }
+}

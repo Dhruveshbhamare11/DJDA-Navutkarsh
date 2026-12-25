@@ -1,0 +1,12 @@
+exp_id,seed,freeze,lr,batch_size,grad_accum,label_smoothing,llrd,augment,rdrop_alpha,epochs_run,best_epoch,val_accuracy,val_macro_f1,minutes,peak_vram_gb,checkpoint_dir
+E0,42,True,0.001,32,1,0.0,1.0,False,0.0,10,10,0.809045,0.806855,4.373,0.384,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E0
+E1,42,False,3e-05,32,1,0.0,1.0,False,0.0,10,8,0.920603,0.922772,3.818,1.479,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E1
+E2,42,False,5e-05,32,1,0.0,1.0,False,0.0,9,6,0.920603,0.92282,2.94,1.479,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E2
+E3,42,False,3e-05,32,1,0.1,1.0,False,0.0,10,8,0.918593,0.920673,3.265,1.479,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E3
+E4,42,False,3e-05,32,1,0.0,0.9,False,0.0,10,7,0.916583,0.919819,3.28,1.48,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E4
+E5,42,False,3e-05,32,1,0.0,1.0,True,0.0,10,9,0.919598,0.920808,3.402,1.496,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E5
+E6,42,False,3e-05,32,1,0.0,1.0,False,0.7,7,4,0.921608,0.923935,3.191,2.048,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E6
+E1_s43,43,False,3e-05,32,1,0.0,1.0,False,0.0,9,6,0.924623,0.927775,2.944,1.472,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E1_s43
+E1_s44,44,False,3e-05,32,1,0.0,1.0,False,0.0,9,6,0.919598,0.923137,2.944,1.477,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E1_s44
+E6_s43,43,False,3e-05,32,1,0.0,1.0,False,0.7,10,8,0.924623,0.925878,4.635,2.042,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E6_s43
+E6_s44,44,False,3e-05,32,1,0.0,1.0,False,0.7,9,6,0.925628,0.926685,4.097,2.05,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E6_s44

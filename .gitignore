@@ -10,9 +10,16 @@ build/
 .env.*
 !.env.example
 
-# Model weights (copied via USB, never committed)
+# Model weights and large runtime/training artifacts (never committed)
 model/
 backend/model/
+backend/data/
+backend/corrections.csv
+model_training/checkpoints/
+model_training/data/
+model_training/output/rush_hour.csv
+model_training/output/val_predictions.csv
+testing/audit/
 *.safetensors
 *.bin
 *.pt
@@ -22,6 +29,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+env/
 
 # OS & editor files
 .DS_Store
