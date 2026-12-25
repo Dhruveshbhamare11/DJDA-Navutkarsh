@@ -1,4 +1,4 @@
-# IntentFit Backend (Person 2)
+# IntentFit Backend
 
 This folder contains the FastAPI backend for **IntentFit** — a fintech customer-support router that classifies customer messages into 77 banking intents, masks sensitive details, assigns the right support desk, and decides when a human should review the message.
 
