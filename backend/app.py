@@ -67,11 +67,14 @@ def get_intents() -> list[IntentItem]:
 def post_route(payload: RouteRequest) -> RouteResponse:
     """Mask secrets, predict intents, apply 5-step lane rules, and attach reply."""
     try:
+        # Mask card numbers, PINs, and OTPs before prediction or logging.
         masked = mask_secrets(payload.message)
         probs = predictor.predict_probs(masked)
+        # Allow Mistake Price slider to override default 0.90 auto threshold.
         threshold = 0.90 if payload.auto_threshold is None else payload.auto_threshold
         decision = choose_lane(masked, probs, qhat=predictor.qhat, auto_threshold=threshold)
 
+        # Populate 2 clickable options only when lane == 'question'.
         options = []
         if decision["lane"] == "question":
             options = [
@@ -82,6 +85,7 @@ def post_route(payload: RouteRequest) -> RouteResponse:
                 for intent_name, _ in decision["shortlist"][:2]
             ]
 
+        # Fetch pre-written caring reply (never promises refunds or timelines).
         reply = replies_store.get_reply(
             intent=decision["intent"],
             lane=decision["lane"],
@@ -89,6 +93,7 @@ def post_route(payload: RouteRequest) -> RouteResponse:
             is_mock=(predictor.mode == "mock"),
         )
 
+        # Assemble final RouteResponse with masked helper_card.
         return RouteResponse(
             lane=decision["lane"],
             intent=decision["intent"],

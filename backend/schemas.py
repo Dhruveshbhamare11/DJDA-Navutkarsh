@@ -4,12 +4,17 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+# Hard character cap required by PROJECT.md Section 11.
 MAX_MESSAGE_LENGTH = 500
 
 
 def _validate_message_text(value: str) -> str:
     """Trim whitespace and enforce non-empty, <= 500 char message rule."""
-    cleaned = value.strip()
+    try:
+        # Strip surrounding whitespace before checking empty or length limits.
+        cleaned = value.strip()
+    except Exception as exc:
+        raise ValueError("message must be a valid string") from exc
     if not cleaned:
         raise ValueError("message must not be empty")
     if len(cleaned) > MAX_MESSAGE_LENGTH:
@@ -20,7 +25,9 @@ def _validate_message_text(value: str) -> str:
 class RouteRequest(BaseModel):
     """Input payload for POST /route."""
 
+    # Required customer message; validated to 1..500 characters.
     message: str = Field(..., description="Customer support message (max 500 chars)")
+    # Optional threshold override controlled by the Mistake Price slider.
     auto_threshold: Optional[float] = Field(
         default=None,
         ge=0.0,
@@ -38,6 +45,7 @@ class RouteRequest(BaseModel):
 class AnswerRequest(BaseModel):
     """Input payload for POST /answer after a clarifying question click."""
 
+    # Original message is re-validated and masked before finalizing route.
     message: str = Field(..., description="Original customer message (max 500 chars)")
     intent: str = Field(..., min_length=1, description="Intent selected by customer")
 
@@ -51,6 +59,7 @@ class AnswerRequest(BaseModel):
 class FeedbackRequest(BaseModel):
     """Input payload for POST /feedback (Fool My Bot corrections)."""
 
+    # Message will be masked by storage.py before writing to corrections.csv.
     message: str = Field(..., description="Customer message (max 500 chars)")
     correct_intent: str = Field(..., min_length=1, description="Verified true intent")
 
@@ -72,12 +81,14 @@ class TopPrediction(BaseModel):
     """Single ranked intent prediction with probability."""
 
     intent: str
+    # Probability is bounded to [0.0, 1.0].
     prob: float = Field(..., ge=0.0, le=1.0)
 
 
 class HelperCard(BaseModel):
     """Agent summary card attached to every route result."""
 
+    # Always contains the masked message, never raw card/PIN/OTP digits.
     message: str
     top3: list[TopPrediction]
     shortlist_size: int = Field(..., ge=0)
@@ -89,10 +100,12 @@ class HelperCard(BaseModel):
 class RouteResponse(BaseModel):
     """Output payload for POST /route and POST /answer."""
 
+    # Four allowed safety lanes from PROJECT.md.
     lane: Literal["auto", "question", "red", "human"]
     intent: str
     desk: str
     reply: str
+    # Non-empty only when lane == 'question'.
     options: list[QuestionOption]
     helper_card: HelperCard
 
@@ -107,6 +120,7 @@ class IntentItem(BaseModel):
 class HealthResponse(BaseModel):
     """Output payload for GET /health."""
 
+    # Switches from 'mock' to 'model' once backend/model/ is loaded.
     mode: Literal["mock", "model"]
 
 
@@ -121,6 +135,7 @@ class ReplayScore(BaseModel):
 
     desk: str
     points: float
+    # Present on 'ours' rows; omitted on auto-only 'baseline' rows.
     lane: Optional[str] = None
 
 
@@ -136,6 +151,7 @@ class RushHourRow(BaseModel):
 class WhyRequest(BaseModel):
     """Input payload for POST /why."""
 
+    # Validated to 1..500 characters before word-removal probing.
     message: str = Field(..., description="Customer message (max 500 chars)")
 
     @field_validator("message")
@@ -160,6 +176,7 @@ class WhyResponse(BaseModel):
     intent: str
     desk: str
     base_prob: float
+    # Sorted descending by drop so top signal words appear first.
     word_impacts: list[WordImpact]
 
 
@@ -192,6 +209,7 @@ class FlipResponse(BaseModel):
 
     original: FlipSummary
     flipped: FlipSummary
+    # Boolean flags highlighting what changed after editing.
     intent_changed: bool
     lane_changed: bool
     desk_changed: bool

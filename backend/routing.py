@@ -36,6 +36,7 @@ RED_WORDS: tuple[str, ...] = (
 def get_desk(intent_name: str) -> str:
     """Map a BANKING77 intent name to one of the 8 support desks."""
     lower = intent_name.lower()
+    # Check rules in strict priority order; first matching keyword wins.
     for keywords, desk in DESK_RULES:
         if any(kw in lower for kw in keywords):
             return desk
@@ -45,6 +46,7 @@ def get_desk(intent_name: str) -> str:
 def compute_desk_probabilities(intent_probs: dict[str, float]) -> dict[str, float]:
     """Sum intent probabilities per desk."""
     totals: dict[str, float] = defaultdict(float)
+    # Group all 77 intent probabilities into their 8 desk buckets.
     for intent, prob in intent_probs.items():
         totals[get_desk(intent)] += prob
     return dict(totals)
@@ -52,6 +54,7 @@ def compute_desk_probabilities(intent_probs: dict[str, float]) -> dict[str, floa
 
 def build_shortlist(intent_probs: dict[str, float], qhat: float = 0.65) -> list[tuple[str, float]]:
     """Return intents with probability >= (1 - qhat), sorted highest first."""
+    # Conformal cutoff: keep only plausible candidates above (1 - qhat).
     cutoff = max(0.0, 1.0 - qhat)
     selected = [(intent, prob) for intent, prob in intent_probs.items() if prob >= cutoff]
     selected.sort(key=lambda item: item[1], reverse=True)

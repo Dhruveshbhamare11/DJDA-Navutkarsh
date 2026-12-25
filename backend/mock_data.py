@@ -52,30 +52,37 @@ _QUESTION_LABELS: dict[str, str] = {
 
 def _mock_probabilities(masked_message: str) -> dict[str, float]:
     """Generate deterministic sample probabilities so all 4 lanes can be tested."""
-    lower = masked_message.lower()
-    if any(w in lower for w in RED_WORDS):
+    try:
+        lower = masked_message.lower()
+        # Trigger red lane when fraud/theft keywords appear.
+        if any(w in lower for w in RED_WORDS):
+            return {
+                "lost_or_stolen_card": 0.72,
+                "compromised_card": 0.18,
+                "card_payment_not_recognised": 0.05,
+            }
+        # Trigger question lane with 2 close intents for ambiguous messages.
+        if any(w in lower for w in ("unsure", "question", "maybe")):
+            return {
+                "topping_up_by_card": 0.44,
+                "declined_card_payment": 0.39,
+                "pending_top_up": 0.08,
+            }
+        # Trigger human lane when top probability is below 0.30.
+        if any(w in lower for w in ("human", "agent", "help")):
+            return {
+                "verify_my_identity": 0.24,
+                "passcode_forgotten": 0.21,
+                "unable_to_verify_identity": 0.19,
+            }
+        # Default to high-confidence auto route for normal messages.
         return {
-            "lost_or_stolen_card": 0.72,
-            "compromised_card": 0.18,
-            "card_payment_not_recognised": 0.05,
+            "transfer_not_received_by_recipient": 0.91,
+            "pending_transfer": 0.05,
+            "transfer_timing": 0.02,
         }
-    if any(w in lower for w in ("unsure", "question", "maybe")):
-        return {
-            "topping_up_by_card": 0.44,
-            "declined_card_payment": 0.39,
-            "pending_top_up": 0.08,
-        }
-    if any(w in lower for w in ("human", "agent", "help")):
-        return {
-            "verify_my_identity": 0.24,
-            "passcode_forgotten": 0.21,
-            "unable_to_verify_identity": 0.19,
-        }
-    return {
-        "transfer_not_received_by_recipient": 0.91,
-        "pending_transfer": 0.05,
-        "transfer_timing": 0.02,
-    }
+    except Exception:
+        return {"verify_my_identity": 0.20}
 
 
 def _mock_reply(lane: str, desk: str) -> str:

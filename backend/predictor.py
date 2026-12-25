@@ -9,6 +9,7 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 from backend.mock_data import SAMPLE_INTENTS, _mock_probabilities
 from backend.routing import get_desk
 
+# Local directory where Person 1's fine-tuned DistilBERT weights are placed.
 _DEFAULT_MODEL_DIR = Path(__file__).resolve().parent / "model"
 
 
@@ -27,6 +28,7 @@ class IntentPredictor:
     def _load_if_available(self) -> None:
         """Load local HuggingFace model offline if model_dir contains config.json."""
         config_file = self.model_dir / "config.json"
+        # Stay in mock mode until Person 1's model folder is present.
         if not config_file.is_file():
             self.mode = "mock"
             return
@@ -37,12 +39,14 @@ class IntentPredictor:
             self.model = AutoModelForSequenceClassification.from_pretrained(
                 str(self.model_dir), local_files_only=True
             )
+            # Switch to eval mode so dropout is disabled during inference.
             self.model.eval()
             raw_id2label = getattr(self.model.config, "id2label", {}) or {}
             self.id2label = {int(k): str(v) for k, v in raw_id2label.items()}
             self._load_calibration()
             self.mode = "model"
         except Exception:
+            # Fall back to mock mode if weights are incomplete or corrupted.
             self.tokenizer = None
             self.model = None
             self.mode = "mock"
@@ -58,6 +62,7 @@ class IntentPredictor:
                         self.qhat = float(data["qhat"])
                         return
                 except Exception:
+                    # Keep default qhat if calibration file cannot be parsed.
                     pass
 
     def predict_probs(self, masked_message: str) -> dict[str, float]:
@@ -66,12 +71,14 @@ class IntentPredictor:
             return _mock_probabilities(masked_message)
 
         try:
+            # Tokenize capped sequence for fast CPU inference.
             inputs = self.tokenizer(
                 masked_message,
                 return_tensors="pt",
                 truncation=True,
                 max_length=128,
             )
+            # Disable gradient tracking to minimize CPU memory and latency.
             with torch.no_grad():
                 logits = self.model(**inputs).logits[0]
                 probs = torch.softmax(logits, dim=-1).tolist()

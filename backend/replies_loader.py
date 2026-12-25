@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+# Default location authored by Person 4.
 _DEFAULT_REPLIES_PATH = Path(__file__).resolve().parent.parent / "testing" / "replies.json"
 
 
@@ -19,16 +20,18 @@ class RepliesStore:
         """Read replies.json if present; tolerate missing or partial files."""
         self.replies = {}
         self.questions = {}
+        # Skip gracefully if Person 4 has not pushed replies.json yet.
         if not self.path.is_file():
             return
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(data, dict):
-                # Support either {"replies": {...}, "questions": {...}} or flat {intent: {"reply": ..., "label": ...}}
+                # Support nested {"replies": ..., "questions": ...} format.
                 if "replies" in data and isinstance(data["replies"], dict):
                     self.replies = {str(k): str(v) for k, v in data["replies"].items()}
                 if "questions" in data and isinstance(data["questions"], dict):
                     self.questions = {str(k): str(v) for k, v in data["questions"].items()}
+                # Also support flat {intent: {"reply": ..., "label": ...}} format.
                 for key, val in data.items():
                     if key in ("replies", "questions"):
                         continue
@@ -40,11 +43,13 @@ class RepliesStore:
                         if "label" in val:
                             self.questions[str(key)] = str(val["label"])
         except Exception:
+            # Clear partial state so corrupted JSON never serves broken text.
             self.replies = {}
             self.questions = {}
 
     def get_reply(self, intent: str, lane: str, desk: str, is_mock: bool = False) -> str:
         """Return a caring reply from replies.json or a safe fallback (never promises refunds/times)."""
+        # Prefix fallback replies with [SAMPLE] when running without real model/replies.
         prefix = "[SAMPLE] " if is_mock and not self.replies else ""
         if lane == "red":
             return self.replies.get(

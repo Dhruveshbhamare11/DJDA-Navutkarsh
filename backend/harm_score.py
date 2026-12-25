@@ -8,6 +8,7 @@ from backend.security import mask_secrets
 
 FRAUD_DESK = "Fraud and security"
 
+# Search backend/ first, then model_training/ for Person 1's replay CSV.
 _RUSHHOUR_CANDIDATES = (
     Path(__file__).resolve().parent / "rush_hour.csv",
     Path(__file__).resolve().parent.parent / "model_training" / "rush_hour.csv",
@@ -22,7 +23,7 @@ def compute_harm_points(
     option_intents: list[str] | None = None,
 ) -> float:
     """Compute Harm Score points per PROJECT.md Section 8 (lower is better)."""
-    # 1. Fraud row always applies first.
+    # 1. Fraud row always applies first because missed fraud is highest harm.
     if true_desk == FRAUD_DESK:
         if lane == "red":
             return 0.0
@@ -30,18 +31,18 @@ def compute_harm_points(
             return 0.0
         return 10.0
 
-    # 2. Question lane outcomes
+    # 2. Question lane outcomes: 0.5 if true intent was offered, else 3.5.
     if lane == "question":
         options = option_intents or []
         if true_intent and true_intent in options:
             return 0.5
         return 3.5
 
-    # 3. False red alert or escalated to human
+    # 3. False red alert or escalated to human costs 1.0 agent-review point.
     if lane in ("red", "human"):
         return 1.0
 
-    # 4. Auto route (or baseline auto-only)
+    # 4. Auto route (or baseline auto-only): 3.0 if wrong desk, 0.0 if exact.
     if predicted_desk != true_desk:
         return 3.0
     return 0.0
@@ -61,6 +62,7 @@ def load_rushhour_rows(csv_path: Path | None = None) -> list[dict]:
     if target is None:
         target = next((p for p in _RUSHHOUR_CANDIDATES if p.is_file()), None)
 
+    # Return labeled SAMPLE rows until rush_hour.csv is delivered.
     if target is None or not target.is_file():
         return SAMPLE_RUSHHOUR
 
@@ -69,6 +71,7 @@ def load_rushhour_rows(csv_path: Path | None = None) -> list[dict]:
         with target.open("r", encoding="utf-8", newline="") as handle:
             reader = csv.DictReader(handle)
             for rec in reader:
+                # Mask every replay message before returning to the UI.
                 masked_msg = mask_secrets(rec.get("message", ""))
                 true_desk = rec.get("true_desk", "Cards").strip()
                 true_intent = rec.get("true_intent", "").strip() or None
@@ -77,6 +80,7 @@ def load_rushhour_rows(csv_path: Path | None = None) -> list[dict]:
                 ours_desk = rec.get("ours_desk", "Cards").strip()
                 options = _parse_bool_list(rec.get("option_intents", ""))
 
+                # Score baseline (auto-only) vs ours (lane-aware) side by side.
                 base_pts = compute_harm_points(true_desk, base_desk, lane="baseline")
                 ours_pts = compute_harm_points(
                     true_desk,
@@ -95,4 +99,5 @@ def load_rushhour_rows(csv_path: Path | None = None) -> list[dict]:
                 )
         return rows if rows else SAMPLE_RUSHHOUR
     except Exception:
+        # Fall back to sample rows if CSV parsing fails.
         return SAMPLE_RUSHHOUR
