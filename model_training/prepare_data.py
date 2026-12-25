@@ -51,38 +51,45 @@ def load_banking77():
 
 
 def main():
-    os.makedirs(DATA_DIR, exist_ok=True)
-    full, test, names = load_banking77()
-    print(f"\nRaw counts -> train: {len(full)}, test: {len(test)}, intents: {len(names)}")
+    """Run data loading, deduplication, overlap removal, and stratified 90/10 split."""
+    try:
+        # Ensure output data directory exists before writing CSV splits.
+        os.makedirs(DATA_DIR, exist_ok=True)
+        full, test, names = load_banking77()
+        print(f"\nRaw counts -> train: {len(full)}, test: {len(test)}, intents: {len(names)}")
 
-    # Remove duplicate messages within training data
-    full = full.assign(k=full["text"].map(norm))
-    before_dedup = len(full)
-    full = full.drop_duplicates("k")
-    dedup_removed = before_dedup - len(full)
+        # Normalize text before deduplicating so casing/punctuation variants match.
+        full = full.assign(k=full["text"].map(norm))
+        before_dedup = len(full)
+        full = full.drop_duplicates("k")
+        dedup_removed = before_dedup - len(full)
 
-    # Remove any training message that also appears in the test set
-    test_keys = set(test["text"].map(norm))
-    before_overlap = len(full)
-    full = full[~full["k"].isin(test_keys)].drop(columns="k").reset_index(drop=True)
-    overlap_removed = before_overlap - len(full)
+        # Remove training rows that also appear in test to prevent data leakage.
+        test_keys = set(test["text"].map(norm))
+        before_overlap = len(full)
+        full = full[~full["k"].isin(test_keys)].drop(columns="k").reset_index(drop=True)
+        overlap_removed = before_overlap - len(full)
 
-    print(f"Removed {dedup_removed} duplicate rows from train")
-    print(f"Removed {overlap_removed} train rows that also appear in test")
-    print(f"Cleaned train pool: {len(full)} rows")
+        print(f"Removed {dedup_removed} duplicate rows from train")
+        print(f"Removed {overlap_removed} train rows that also appear in test")
+        print(f"Cleaned train pool: {len(full)} rows")
 
-    # 90/10 stratified split with seed 42
-    train_df, val_df = train_test_split(
-        full, test_size=0.1, stratify=full["label"], random_state=SEED
-    )
-    train_df = train_df.reset_index(drop=True)
-    val_df = val_df.reset_index(drop=True)
+        # Stratified 90/10 split with fixed seed 42 preserves all 77 intent ratios.
+        train_df, val_df = train_test_split(
+            full, test_size=0.1, stratify=full["label"], random_state=SEED
+        )
+        train_df = train_df.reset_index(drop=True)
+        val_df = val_df.reset_index(drop=True)
 
-    train_df.to_csv(os.path.join(DATA_DIR, "train_split.csv"), index=False)
-    val_df.to_csv(os.path.join(DATA_DIR, "val_split.csv"), index=False)
-    test.to_csv(os.path.join(DATA_DIR, "test.csv"), index=False)
-    with open(os.path.join(DATA_DIR, "labels.json"), "w", encoding="utf-8") as f:
-        json.dump(names, f, indent=2)
+        # Save cleaned splits and ordered label list for training and evaluation.
+        train_df.to_csv(os.path.join(DATA_DIR, "train_split.csv"), index=False)
+        val_df.to_csv(os.path.join(DATA_DIR, "val_split.csv"), index=False)
+        test.to_csv(os.path.join(DATA_DIR, "test.csv"), index=False)
+        with open(os.path.join(DATA_DIR, "labels.json"), "w", encoding="utf-8") as f:
+            json.dump(names, f, indent=2)
+    except Exception as exc:
+        # Surface exact data-preparation failure instead of writing partial splits.
+        raise RuntimeError(f"Failed to prepare BANKING77 splits: {exc}") from exc
 
     print(f"\nSaved splits to {DATA_DIR}:")
     print(f"  train_split.csv : {len(train_df)} rows ({train_df['label'].nunique()} intents)")
