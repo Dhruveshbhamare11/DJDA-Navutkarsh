@@ -70,9 +70,12 @@ def post_route(payload: RouteRequest) -> RouteResponse:
         # Mask card numbers, PINs, and OTPs before prediction or logging.
         masked = mask_secrets(payload.message)
         probs = predictor.predict_probs(masked)
-        # Allow Mistake Price slider to override default 0.90 auto threshold.
-        threshold = 0.90 if payload.auto_threshold is None else payload.auto_threshold
-        decision = choose_lane(masked, probs, qhat=predictor.qhat, auto_threshold=threshold)
+        # Allow Mistake Price slider to override default auto threshold from router.json.
+        default_auto = float(predictor.cutoffs.get("auto_desk_conf", 0.90))
+        threshold = default_auto if payload.auto_threshold is None else payload.auto_threshold
+        decision = choose_lane(
+            masked, probs, qhat=predictor.qhat, auto_threshold=threshold, cutoffs=predictor.cutoffs
+        )
 
         # Populate 2 clickable options only when lane == 'question'.
         options = []
@@ -116,9 +119,17 @@ def post_route(payload: RouteRequest) -> RouteResponse:
         raise HTTPException(status_code=500, detail=f"Routing failed: {exc}") from exc
 
 
+def _validate_known_intent(intent_name: str) -> None:
+    """Reject unknown intent names with 422 instead of silently accepting them."""
+    known = {item["intent"] for item in predictor.list_intents()}
+    if intent_name not in known:
+        raise HTTPException(status_code=422, detail=f"Unknown intent: '{intent_name}'")
+
+
 @app.post("/answer", response_model=RouteResponse)
 def post_answer(payload: AnswerRequest) -> RouteResponse:
     """Finalize routing after a customer clicks one of the clarifying options."""
+    _validate_known_intent(payload.intent)
     try:
         masked = mask_secrets(payload.message)
         desk = get_desk(payload.intent)
@@ -150,6 +161,7 @@ def post_answer(payload: AnswerRequest) -> RouteResponse:
 @app.post("/feedback", response_model=FeedbackResponse)
 def post_feedback(payload: FeedbackRequest) -> FeedbackResponse:
     """Mask customer message and append corrected intent to corrections.csv."""
+    _validate_known_intent(payload.correct_intent)
     try:
         save_masked_feedback(payload.message, payload.correct_intent)
         return FeedbackResponse(status="saved")

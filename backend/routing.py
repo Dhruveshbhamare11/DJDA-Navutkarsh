@@ -66,6 +66,7 @@ def choose_lane(
     intent_probs: dict[str, float],
     qhat: float = 0.65,
     auto_threshold: float = 0.90,
+    cutoffs: dict | None = None,
 ) -> dict:
     """Apply the 5-step lane rules in exact PROJECT.md order and return routing metadata."""
     try:
@@ -89,10 +90,17 @@ def choose_lane(
         desk_confidence = min(1.0, desk_probs.get(top_desk, 0.0))
         shortlist = build_shortlist(intent_probs, qhat=qhat)
         lower_msg = masked_message.lower()
-        has_red_word = any(word in lower_msg for word in RED_WORDS)
+        red_check_msg = lower_msg
+        for neg in ("no fraud", "not fraud", "not a scam", "not hacked", "not stolen"):
+            red_check_msg = red_check_msg.replace(neg, "")
+        has_red_word = any(word in red_check_msg for word in RED_WORDS)
+
+        red_fraud_prob = float((cutoffs or {}).get("red_fraud_prob", 0.20))
+        human_min_top_prob = float((cutoffs or {}).get("human_min_top_prob", 0.30))
+        human_max_shortlist = int((cutoffs or {}).get("human_max_shortlist", 5))
 
         # Rule 1: Red alert (possible fraud/theft -> human first)
-        if fraud_prob >= 0.20 or has_red_word:
+        if fraud_prob >= red_fraud_prob or has_red_word:
             fraud_top = next(
                 (name for name, _ in ranked if get_desk(name) == "Fraud and security"),
                 top_intent,
@@ -109,7 +117,7 @@ def choose_lane(
             }
 
         # Rule 2: Low confidence or wide shortlist -> human
-        if top_prob < 0.30 or len(shortlist) > 5:
+        if top_prob < human_min_top_prob or len(shortlist) > human_max_shortlist:
             return {
                 "lane": "human",
                 "intent": top_intent,
@@ -122,7 +130,7 @@ def choose_lane(
             }
 
         # Rule 3: Confident single intent or desk -> auto
-        if len(shortlist) <= 1 or desk_confidence >= auto_threshold:
+        if (len(shortlist) <= 1 and top_prob >= 0.60) or desk_confidence >= auto_threshold:
             return {
                 "lane": "auto",
                 "intent": top_intent,

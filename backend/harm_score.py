@@ -10,7 +10,9 @@ FRAUD_DESK = "Fraud and security"
 
 # Search backend/ first, then model_training/ for Person 1's replay CSV.
 _RUSHHOUR_CANDIDATES = (
+    Path(__file__).resolve().parent / "data" / "rush_hour.csv",
     Path(__file__).resolve().parent / "rush_hour.csv",
+    Path(__file__).resolve().parent.parent / "model_training" / "output" / "rush_hour.csv",
     Path(__file__).resolve().parent.parent / "model_training" / "rush_hour.csv",
 )
 
@@ -76,9 +78,11 @@ def load_rushhour_rows(csv_path: Path | None = None) -> list[dict]:
                 true_desk = rec.get("true_desk", "Cards").strip()
                 true_intent = rec.get("true_intent", "").strip() or None
                 base_desk = rec.get("baseline_desk", "Cards").strip()
-                ours_lane = rec.get("ours_lane", "auto").strip()
-                ours_desk = rec.get("ours_desk", "Cards").strip()
+                ours_lane = (rec.get("ours_lane") or rec.get("lane") or "auto").strip()
+                ours_desk = (rec.get("ours_desk") or rec.get("desk") or "Cards").strip()
                 options = _parse_bool_list(rec.get("option_intents", ""))
+                if not options and rec.get("top1_intent"):
+                    options = [x for x in (rec.get("top1_intent", "").strip(), rec.get("top2_intent", "").strip()) if x]
 
                 # Score baseline (auto-only) vs ours (lane-aware) side by side.
                 base_pts = compute_harm_points(true_desk, base_desk, lane="baseline")

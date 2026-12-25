@@ -20,6 +20,8 @@ class IntentPredictor:
         self.model_dir = model_dir or _DEFAULT_MODEL_DIR
         self.mode: str = "mock"
         self.qhat: float = 0.65
+        self.temperature: float = 1.0
+        self.cutoffs: dict = {}
         self.tokenizer = None
         self.model = None
         self.id2label: dict[int, str] = {}
@@ -52,14 +54,23 @@ class IntentPredictor:
             self.mode = "mock"
 
     def _load_calibration(self) -> None:
-        """Read optional qhat from calibration.json or metrics.json inside model/."""
-        for fname in ("calibration.json", "metrics.json"):
+        """Read T, qhat, cutoffs, and labels from router.json (or calibration/metrics fallback)."""
+        for fname in ("router.json", "calibration.json", "metrics.json"):
             fpath = self.model_dir / fname
             if fpath.is_file():
                 try:
                     data = json.loads(fpath.read_text(encoding="utf-8"))
-                    if isinstance(data, dict) and "qhat" in data:
+                    if not isinstance(data, dict):
+                        continue
+                    if "qhat" in data:
                         self.qhat = float(data["qhat"])
+                    if "T" in data:
+                        self.temperature = max(1e-4, float(data["T"]))
+                    if isinstance(data.get("cutoffs"), dict):
+                        self.cutoffs = data["cutoffs"]
+                    if isinstance(data.get("labels"), list) and data["labels"]:
+                        self.id2label = {idx: str(lbl) for idx, lbl in enumerate(data["labels"])}
+                    if "qhat" in data or "T" in data or "labels" in data:
                         return
                 except Exception:
                     # Keep default qhat if calibration file cannot be parsed.
@@ -81,7 +92,7 @@ class IntentPredictor:
             # Disable gradient tracking to minimize CPU memory and latency.
             with torch.no_grad():
                 logits = self.model(**inputs).logits[0]
-                probs = torch.softmax(logits, dim=-1).tolist()
+                probs = torch.softmax(logits / self.temperature, dim=-1).tolist()
             return {
                 self.id2label.get(idx, f"intent_{idx}"): float(prob)
                 for idx, prob in enumerate(probs)

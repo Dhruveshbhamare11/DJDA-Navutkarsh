@@ -1,6 +1,8 @@
 """Automated contract tests for Step 2 mock FastAPI endpoints and schemas."""
 
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from pydantic import ValidationError
 
@@ -13,11 +15,22 @@ from backend.app import (
     post_feedback,
     post_route,
 )
+from backend.predictor import IntentPredictor
 from backend.schemas import AnswerRequest, FeedbackRequest, RouteRequest
 
 
 class TestMockAPIContract(unittest.TestCase):
-    """Verify all 6 API contract endpoints and Pydantic validation rules."""
+    """Verify all 6 API contract endpoints and Pydantic validation rules in mock mode."""
+
+    def setUp(self) -> None:
+        self._patcher = patch(
+            "backend.app.predictor",
+            IntentPredictor(model_dir=Path("__nonexistent_mock_dir__")),
+        )
+        self._patcher.start()
+
+    def tearDown(self) -> None:
+        self._patcher.stop()
 
     def test_routes_registered_on_fastapi_app(self) -> None:
         paths = {route.path for route in app.routes}
