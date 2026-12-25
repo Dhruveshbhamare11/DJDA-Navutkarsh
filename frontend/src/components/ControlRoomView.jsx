@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { HARM_WEIGHT_RULES, SAMPLE_INTENT_CATALOG, SAMPLE_MODEL_REPORT } from "../data/sampleData.js";
-import { loadRushHourReplay } from "../services/triageApi.js";
+import { loadRushHourReplay, toggleSafeMode } from "../services/triageApi.js";
 import { LaneBadge } from "./LaneBadge.jsx";
+import { RameshTestPanel, RbiChecklistPanel } from "./GovernancePanels.jsx";
 import { AnimatedNumber } from "./AnimatedNumber.jsx";
 
 /**
@@ -11,7 +12,13 @@ import { AnimatedNumber } from "./AnimatedNumber.jsx";
  * - Live Mistake Price threshold reactivity on Rush Hour rows
  * - 3D hover lift on KPI tiles, animated rolling Harm Score, and path-drawn chart
  */
-export function ControlRoomView({ autoThreshold, onThresholdChange }) {
+export function ControlRoomView({
+  autoThreshold,
+  onThresholdChange,
+  safeMode = false,
+  onSafeModeChange,
+  onNavigateTab
+}) {
   const [replayRows, setReplayRows] = useState([]);
   const [isSampleData, setIsSampleData] = useState(true);
   const [visibleCount, setVisibleCount] = useState(0);
@@ -85,6 +92,8 @@ export function ControlRoomView({ autoThreshold, onThresholdChange }) {
           {[
             { id: "dashboard", label: "Dashboard", icon: "⌂" },
             { id: "rushhour", label: "Rush Hour", icon: "⚡" },
+            { id: "ramesh", label: "Ramesh Test", icon: "⚖" },
+            { id: "rbi", label: "RBI FREE-AI", icon: "✓" },
             { id: "weights", label: "Harm Weights", icon: "⛨" },
             { id: "modelcard", label: "Model Card", icon: "◈" }
           ].map((item) => (
@@ -126,6 +135,26 @@ export function ControlRoomView({ autoThreshold, onThresholdChange }) {
           <span className={`status-chip ${isSampleData ? "is-sample" : "is-live"}`}>
             {isSampleData ? "SAMPLE METRICS" : "LIVE METRICS"}
           </span>
+          <button
+            type="button"
+            className="ghost-btn"
+            style={{
+              padding: "7px 14px",
+              fontSize: "0.82rem",
+              borderColor: safeMode ? "#f59e0b" : undefined,
+              color: safeMode ? "#fde68a" : undefined
+            }}
+            onClick={async () => {
+              try {
+                const res = await toggleSafeMode(!safeMode);
+                if (onSafeModeChange) onSafeModeChange(Boolean(res.safe_mode), res.reason);
+              } catch {
+                // Ignore if backend is offline.
+              }
+            }}
+          >
+            {safeMode ? "Safe Mode ON (Restore AI)" : "Break the AI (Safe Mode)"}
+          </button>
         </div>
 
         <div>
@@ -281,7 +310,24 @@ export function ControlRoomView({ autoThreshold, onThresholdChange }) {
           </div>
         </div>
 
+        {/* Ramesh Test & RBI FREE-AI Panels */}
+        {activeSubTab === "ramesh" && <RameshTestPanel />}
+        {activeSubTab === "rbi" && (
+          <RbiChecklistPanel
+            onNavigate={(tab) => {
+              if (tab === "ramesh") {
+                setActiveSubTab("ramesh");
+              } else if (tab === "control") {
+                setActiveSubTab("modelcard");
+              } else if (onNavigateTab) {
+                onNavigateTab(tab);
+              }
+            }}
+          />
+        )}
+
         {/* Rush Hour Replay Rows */}
+        {activeSubTab !== "ramesh" && activeSubTab !== "rbi" && (
         <div style={{ display: "grid", gap: "10px" }}>
           {activeRows.map((row, idx) => (
             <motion.div
@@ -300,6 +346,7 @@ export function ControlRoomView({ autoThreshold, onThresholdChange }) {
             </motion.div>
           ))}
         </div>
+        )}
       </div>
     </motion.section>
   );

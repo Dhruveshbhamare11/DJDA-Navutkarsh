@@ -4,6 +4,7 @@ import { SAMPLE_PERSONA_PROMPTS } from "../data/sampleData.js";
 import { maskSensitiveTokens } from "../utils/maskSecrets.js";
 import { routeCustomerMessage, submitClarifyingAnswer } from "../services/triageApi.js";
 import { LaneBadge } from "./LaneBadge.jsx";
+import { ProtectionClockCard } from "./ProtectionClockCard.jsx";
 
 /**
  * Customer-facing support chat screen.
@@ -12,12 +13,14 @@ import { LaneBadge } from "./LaneBadge.jsx";
  */
 export function CustomerChatView({
   autoThreshold,
+  safeMode = false,
   onRecordTicket,
   onOpenAgent,
   demoDraft,
   demoOutcome
 }) {
   const [draftMessage, setDraftMessage] = useState(demoDraft || "");
+  const [customerId, setCustomerId] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
   const [latestOutcome, setLatestOutcome] = useState(demoOutcome || null);
@@ -33,17 +36,21 @@ export function CustomerChatView({
       return;
     }
 
-    setErrorBanner("");
-    setIsSending(true);
-    try {
-      const outcome = await routeCustomerMessage(trimmed, autoThreshold);
-      setLatestOutcome(outcome);
-      onRecordTicket(outcome);
-    } catch (err) {
-      setErrorBanner(err.message || "Unable to reach support routing right now.");
-    } finally {
-      setIsSending(false);
-    }
+      setErrorBanner("");
+      setIsSending(true);
+      try {
+        const outcome = await routeCustomerMessage(trimmed, autoThreshold, customerId || null);
+        setLatestOutcome(outcome);
+        onRecordTicket(outcome);
+      } catch (err) {
+        // Clear any previous prediction so a failed send never shows a fake ticket.
+        setLatestOutcome(null);
+        setErrorBanner(
+          err.message || "Message was NOT sent. Contact your bank directly; for fraud, call 1930."
+        );
+      } finally {
+        setIsSending(false);
+      }
   }
 
   async function handleOptionSelect(chosenIntent) {
@@ -51,7 +58,12 @@ export function CustomerChatView({
     setIsSending(true);
     setErrorBanner("");
     try {
-      const updated = await submitClarifyingAnswer(latestOutcome.helper_card.message, chosenIntent);
+      const cinfo = latestOutcome.helper_card?.collision_info;
+      const updated = await submitClarifyingAnswer(latestOutcome.helper_card.message, chosenIntent, {
+        customerId: customerId || null,
+        askedQuestion: cinfo?.asked || latestOutcome.reply,
+        confusedIntents: cinfo?.confused || null
+      });
       setLatestOutcome(updated);
       onRecordTicket(updated);
     } catch (err) {
@@ -105,15 +117,51 @@ export function CustomerChatView({
       </div>
 
       <div style={{ display: "grid", gap: "18px" }}>
+        {(safeMode || latestOutcome?.safe_mode) && (
+          <div
+            role="status"
+            style={{
+              padding: "12px 16px",
+              borderRadius: "12px",
+              background: "rgba(245, 158, 11, 0.16)",
+              border: "1px solid rgba(245, 158, 11, 0.45)",
+              color: "#fde68a",
+              fontWeight: 600,
+              fontSize: "0.9rem"
+            }}
+          >
+            Safe Mode: AI is off. A person will check your message.
+          </div>
+        )}
         <div className="glass-card panel-pad">
           <form onSubmit={handleSendSupportMessage} style={{ display: "grid", gap: "14px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <label htmlFor="customerMessageBox" className="eyebrow-coral">
                 Your Message
               </label>
-              <span className="tabular-mono" style={{ fontSize: "0.78rem", color: "var(--text-low)" }}>
-                {draftMessage.length} / 500
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                <select
+                  aria-label="Demo customer"
+                  value={customerId}
+                  onChange={(e) => setCustomerId(e.target.value)}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "8px",
+                    border: "1px solid var(--hairline-soft)",
+                    background: "var(--surface-subcard)",
+                    color: "var(--text-high)",
+                    fontSize: "0.76rem"
+                  }}
+                >
+                  <option value="">Customer: Anonymous</option>
+                  <option value="Priya">Customer: Priya</option>
+                  <option value="Arjun">Customer: Arjun</option>
+                  <option value="Ramesh">Customer: Ramesh</option>
+                </select>
+                <span style={{ fontSize: "0.75rem", color: "var(--text-low)" }}>
+                  AI assistant · <span className="tabular-mono">{draftMessage.length} / 500</span>
+                </span>
+              </div>
             </div>
 
             <textarea
@@ -130,7 +178,33 @@ export function CustomerChatView({
               <span style={{ fontSize: "0.82rem", color: hasRedactedSecrets ? "#ea7352" : "var(--text-low)" }}>
                 {hasRedactedSecrets ? "Sensitive digits masked as ****" : "Privacy guard active"}
               </span>
-              <motion.button
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                <button
+                  type="button"
+                  className="ghost-btn"
+                  disabled={isSending}
+                  style={{ padding: "8px 14px", fontSize: "0.82rem" }}
+                  onClick={async () => {
+                    setIsSending(true);
+                    setErrorBanner("");
+                    try {
+                      const msg = draftMessage.trim() || "Customer requested a human specialist.";
+                      const updated = await submitClarifyingAnswer(msg, "desk:Human");
+                      setLatestOutcome(updated);
+                      onRecordTicket(updated);
+                    } catch (err) {
+                      setLatestOutcome(null);
+                      setErrorBanner(
+                        err.message || "Message was NOT sent. Contact your bank directly; for fraud, call 1930."
+                      );
+                    } finally {
+                      setIsSending(false);
+                    }
+                  }}
+                >
+                  Talk to a human
+                </button>
+                <motion.button
                 type="submit"
                 className="coral-pill-cta"
                 disabled={isSending}
@@ -140,6 +214,7 @@ export function CustomerChatView({
                 <span>{isSending ? "Routing..." : "Send to Support"}</span>
                 <span aria-hidden="true">→</span>
               </motion.button>
+              </div>
             </div>
           </form>
 
@@ -231,7 +306,12 @@ export function CustomerChatView({
               </p>
               <div className="tabular-mono" style={{ fontSize: "0.78rem", color: "var(--text-low)" }}>
                 Desk: {latestOutcome.desk} · Masked: {latestOutcome.helper_card?.message}
+                {latestOutcome.repeat && ` · Case ${latestOutcome.repeat.case_id} (Contact #${latestOutcome.repeat.contact_count})`}
               </div>
+
+              {latestOutcome.lane === "red" && latestOutcome.protection && (
+                <ProtectionClockCard initialProtection={latestOutcome.protection} />
+              )}
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "center", marginTop: "4px" }}>
                 <motion.button

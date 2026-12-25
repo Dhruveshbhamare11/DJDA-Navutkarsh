@@ -62,10 +62,10 @@ export function App() {
       return "dark";
     }
   });
-  const [autoThreshold, setAutoThreshold] = useState(0.9);
+  const [autoThreshold, setAutoThreshold] = useState(null);
   const [routedTickets, setRoutedTickets] = useState([]);
   const [intentCatalog, setIntentCatalog] = useState(SAMPLE_INTENT_CATALOG);
-  const [backendStatus, setBackendStatus] = useState({ online: false, mode: "sample" });
+  const [backendStatus, setBackendStatus] = useState({ online: false, mode: "offline", safe_mode: false, reason: "" });
 
   const [demoOpen, setDemoOpen] = useState(false);
   const [demoStep, setDemoStep] = useState(0);
@@ -103,9 +103,13 @@ export function App() {
     };
   }, []);
 
-  function handleRecordTicket(outcome) {
+  const handleRecordTicket = useCallback((outcome) => {
+    if (!outcome || !outcome.helper_card) return;
+    if (typeof outcome.safe_mode === "boolean") {
+      setBackendStatus((prev) => ({ ...prev, safe_mode: outcome.safe_mode }));
+    }
     setRoutedTickets((prev) => [outcome, ...prev]);
-  }
+  }, []);
 
   const applyDemoStep = useCallback(async (stepIndex) => {
     const step = DEMO_STEPS[stepIndex];
@@ -235,6 +239,7 @@ export function App() {
               <CustomerChatView
                 key={`customer-${demoStep}`}
                 autoThreshold={autoThreshold}
+                safeMode={backendStatus.safe_mode}
                 onRecordTicket={handleRecordTicket}
                 onOpenAgent={() => setActiveTab("agent")}
                 demoDraft={demoOpen ? demoDraft : ""}
@@ -245,7 +250,16 @@ export function App() {
               <AgentDeskView key="agent" tickets={routedTickets} intentCatalog={intentCatalog} />
             )}
             {activeTab === "control" && (
-              <ControlRoomView key="control" autoThreshold={autoThreshold} onThresholdChange={setAutoThreshold} />
+              <ControlRoomView
+                key="control"
+                autoThreshold={autoThreshold ?? 0.85}
+                onThresholdChange={setAutoThreshold}
+                safeMode={backendStatus.safe_mode}
+                onNavigateTab={setActiveTab}
+                onSafeModeChange={(on, reason) =>
+                  setBackendStatus((prev) => ({ ...prev, safe_mode: on, reason: reason || "" }))
+                }
+              />
             )}
           </AnimatePresence>
         </main>

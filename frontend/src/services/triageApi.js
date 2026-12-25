@@ -139,55 +139,148 @@ function buildSampleRoute(maskedMessage, autoThreshold = 0.9) {
   };
 }
 
+export function isExplicitMockEnabled() {
+  try {
+    if (import.meta.env?.VITE_MOCK === "1") return true;
+    return typeof window !== "undefined" && window.localStorage?.getItem("intentfit-mock") === "1";
+  } catch {
+    return false;
+  }
+}
+
 export async function checkBackendHealth() {
   try {
     const data = await fetchWithTimeout("/health", { method: "GET" });
-    return { online: true, mode: data.mode || "model" };
+    return {
+      online: true,
+      mode: data.mode || "model",
+      safe_mode: Boolean(data.safe_mode),
+      reason: data.reason || ""
+    };
   } catch {
-    return { online: false, mode: "sample" };
+    return {
+      online: false,
+      mode: isExplicitMockEnabled() ? "sample" : "offline",
+      safe_mode: false,
+      reason: "Server unreachable"
+    };
   }
 }
 
-export async function routeCustomerMessage(rawMessage, autoThreshold = 0.9) {
+export async function toggleSafeMode(on) {
+  return await fetchWithTimeout("/safemode", {
+    method: "POST",
+    body: JSON.stringify({ on: Boolean(on) })
+  });
+}
+
+export async function calculateProtection(transactionDate, alertDate) {
+  return await fetchWithTimeout("/protection", {
+    method: "POST",
+    body: JSON.stringify({
+      transaction_date: transactionDate || null,
+      alert_date: alertDate || null
+    })
+  });
+}
+
+export async function runRameshTest() {
+  return await fetchWithTimeout("/rameshtest", { method: "GET" });
+}
+
+export async function loadRbiChecklist() {
+  return await fetchWithTimeout("/rbichecklist", { method: "GET" });
+}
+
+export async function loadCases() {
+  return await fetchWithTimeout("/cases", { method: "GET" });
+}
+
+export async function resolveCase(caseId) {
+  return await fetchWithTimeout("/case/resolve", {
+    method: "POST",
+    body: JSON.stringify({ case_id: caseId })
+  });
+}
+
+export async function splitCase(caseId, messageIndex = -1) {
+  return await fetchWithTimeout("/case/split", {
+    method: "POST",
+    body: JSON.stringify({ case_id: caseId, message_index: messageIndex })
+  });
+}
+
+export async function resetCases() {
+  return await fetchWithTimeout("/case/reset", { method: "POST" });
+}
+
+export async function routeCustomerMessage(rawMessage, autoThreshold, customerId) {
   const masked = maskSensitiveTokens(rawMessage);
   try {
+    const payload = { message: masked };
+    if (typeof autoThreshold === "number") {
+      payload.auto_threshold = autoThreshold;
+    }
+    if (customerId) {
+      payload.customer_id = customerId;
+    }
     const data = await fetchWithTimeout("/route", {
       method: "POST",
-      body: JSON.stringify({ message: masked, auto_threshold: autoThreshold })
+      body: JSON.stringify(payload)
     });
     return { ...data, isSample: false };
   } catch {
-    return { ...buildSampleRoute(masked, autoThreshold), isSample: true };
+    // Only use SAMPLE route when explicit mock mode is enabled; never fake an answer offline.
+    if (isExplicitMockEnabled()) {
+      return { ...buildSampleRoute(masked, autoThreshold ?? 0.9), isSample: true };
+    }
+    throw new Error(
+      "Message was NOT sent: support server is offline. Please contact your bank directly; for fraud, call 1930."
+    );
   }
 }
 
-export async function submitClarifyingAnswer(rawMessage, chosenIntent) {
+export async function submitClarifyingAnswer(rawMessage, chosenIntent, extras = {}) {
   const masked = maskSensitiveTokens(rawMessage);
   try {
     const data = await fetchWithTimeout("/answer", {
       method: "POST",
-      body: JSON.stringify({ message: masked, intent: chosenIntent })
+      body: JSON.stringify({
+        message: masked,
+        intent: chosenIntent,
+        customer_id: extras.customerId || null,
+        asked_question: extras.askedQuestion || null,
+        confused_intents: extras.confusedIntents || null
+      })
     });
     return { ...data, isSample: false };
   } catch {
-    const match = SAMPLE_INTENT_CATALOG.find((item) => item.intent === chosenIntent);
-    const desk = match ? match.desk : "Cards";
-    return {
-      lane: "auto",
-      intent: chosenIntent,
-      desk,
-      reply: `Thank you for confirming. Your request is now with our ${desk} team.`,
-      options: [],
-      helper_card: {
-        message: masked,
-        top3: [{ intent: chosenIntent, prob: 0.99 }],
-        shortlist_size: 1,
-        desk_confidence: 0.99,
-        urgency: "normal",
-        reason: "Customer confirmed intent via one-question button"
-      },
-      isSample: true
-    };
+    if (isExplicitMockEnabled()) {
+      const match = SAMPLE_INTENT_CATALOG.find((item) => item.intent === chosenIntent);
+      const desk = match ? match.desk : "Cards";
+      return {
+        lane: "auto",
+        intent: chosenIntent,
+        desk,
+        reply: `Thank you for confirming. Your request is now with our ${desk} team.`,
+        options: [],
+        safe_mode: false,
+        not_understood: false,
+        protection: null,
+        helper_card: {
+          message: masked,
+          top3: [{ intent: chosenIntent, prob: 0.99 }],
+          shortlist_size: 1,
+          desk_confidence: 0.99,
+          urgency: "normal",
+          reason: "Customer confirmed intent via one-question button"
+        },
+        isSample: true
+      };
+    }
+    throw new Error(
+      "Selection was NOT sent: support server is offline. Please contact your bank directly; for fraud, call 1930."
+    );
   }
 }
 

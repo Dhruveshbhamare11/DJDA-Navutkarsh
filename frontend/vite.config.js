@@ -17,7 +17,13 @@ export default defineConfig({
       "/rushhour": "http://127.0.0.1:8000",
       "/health": "http://127.0.0.1:8000",
       "/why": "http://127.0.0.1:8000",
-      "/flip": "http://127.0.0.1:8000"
+      "/flip": "http://127.0.0.1:8000",
+      "/safemode": "http://127.0.0.1:8000",
+      "/protection": "http://127.0.0.1:8000",
+      "/rameshtest": "http://127.0.0.1:8000",
+      "/rbichecklist": "http://127.0.0.1:8000",
+      "/cases": "http://127.0.0.1:8000",
+      "/case": "http://127.0.0.1:8000"
     }
   },
   test: {

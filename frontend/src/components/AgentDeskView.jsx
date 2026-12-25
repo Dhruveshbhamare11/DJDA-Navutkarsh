@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { routeCustomerMessage, submitWrongAnswerFeedback } from "../services/triageApi.js";
+import {
+  resolveCase,
+  routeCustomerMessage,
+  splitCase,
+  submitWrongAnswerFeedback
+} from "../services/triageApi.js";
 import { LaneBadge } from "./LaneBadge.jsx";
 import { PulseDot } from "./PulseDot.jsx";
 
@@ -17,11 +22,11 @@ export function AgentDeskView({ tickets, intentCatalog }) {
   const [feedbackNotice, setFeedbackNotice] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [flippedPreview, setFlippedPreview] = useState(null);
+  const [caseStatusNote, setCaseStatusNote] = useState("");
 
   const prioritizedTickets = [...tickets].sort((a, b) => {
-    const aRed = a.lane === "red" || a.helper_card?.urgency === "high" ? 0 : 1;
-    const bRed = b.lane === "red" || b.helper_card?.urgency === "high" ? 0 : 1;
-    return aRed - bRed;
+    const rank = (t) => (t.lane === "red" ? 0 : t.repeat?.escalate ? 1 : t.helper_card?.urgency === "high" ? 2 : 3);
+    return rank(a) - rank(b);
   });
 
   const activeTicket = prioritizedTickets[selectedIdx] || prioritizedTickets[0] || null;
@@ -145,6 +150,62 @@ export function AgentDeskView({ tickets, intentCatalog }) {
                   {activeTicket.reply}
                 </div>
               </div>
+
+              {activeCard.collision_info && (
+                <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--surface-subcard)", fontSize: "0.78rem", color: "var(--text-mid)", display: "grid", gap: "3px" }}>
+                  <div><strong>Confused:</strong> {(activeCard.collision_info.confused || []).join(" vs ")}</div>
+                  {activeCard.collision_info.asked && <div><strong>Asked:</strong> {activeCard.collision_info.asked}</div>}
+                  {activeCard.collision_info.picked && <div><strong>Customer picked:</strong> {activeCard.collision_info.picked}</div>}
+                </div>
+              )}
+
+              {activeTicket.repeat && (
+                <div style={{ padding: "10px 12px", borderRadius: "10px", background: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.35)", fontSize: "0.78rem", display: "grid", gap: "6px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <strong>
+                      {activeTicket.repeat.escalate ? "Escalated Repeat Case" : "Repeat Contact"} · {activeTicket.repeat.case_id} (#{activeTicket.repeat.contact_count})
+                    </strong>
+                    <div style={{ display: "flex", gap: "6px" }}>
+                      <button
+                        type="button"
+                        className="ghost-btn"
+                        style={{ padding: "3px 8px", fontSize: "0.72rem" }}
+                        onClick={async () => {
+                          try {
+                            await resolveCase(activeTicket.repeat.case_id);
+                            setCaseStatusNote(`Case ${activeTicket.repeat.case_id} marked Resolved.`);
+                          } catch (err) {
+                            setCaseStatusNote(err.message || "Could not resolve case.");
+                          }
+                        }}
+                      >
+                        Resolved
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost-btn"
+                        style={{ padding: "3px 8px", fontSize: "0.72rem" }}
+                        onClick={async () => {
+                          try {
+                            const res = await splitCase(activeTicket.repeat.case_id);
+                            setCaseStatusNote(`Moved to new case ${res.case_id}.`);
+                          } catch (err) {
+                            setCaseStatusNote(err.message || "Could not split case.");
+                          }
+                        }}
+                      >
+                        Not the same issue
+                      </button>
+                    </div>
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: "16px", color: "var(--text-mid)" }}>
+                    {(activeTicket.repeat.history || []).map((h, hi) => (
+                      <li key={hi}>{h}</li>
+                    ))}
+                  </ul>
+                  {caseStatusNote && <div style={{ color: "#10b981" }}>{caseStatusNote}</div>}
+                </div>
+              )}
 
               {/* Why & Flip It Counterfactual Explainer */}
               <div style={{ padding: "12px 14px", borderRadius: "14px", background: "var(--surface-subcard)", border: "1px solid var(--hairline-soft)", display: "grid", gap: "8px" }}>
