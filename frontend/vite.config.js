@@ -1,0 +1,24 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+/**
+ * Vite configuration for IntentFit frontend.
+ * Proxies API calls to Person 2's local FastAPI server during development.
+ */
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    proxy: {
+      "/route": "http://127.0.0.1:8000",
+      "/answer": "http://127.0.0.1:8000",
+      "/feedback": "http://127.0.0.1:8000",
+      "/intents": "http://127.0.0.1:8000",
+      "/rushhour": "http://127.0.0.1:8000",
+      "/health": "http://127.0.0.1:8000"
+    }
+  },
+  test: {
+    environment: "jsdom"
+  }
+});
