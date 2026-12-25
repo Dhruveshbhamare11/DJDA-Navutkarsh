@@ -41,7 +41,7 @@
 |---|---:|---:|---:|
 | **E0 Baseline (auto-only)** | 80.42% | 0.8030 | 0.3925 |
 | **E6_s44 Chosen (auto-only)** | **92.76%** | **0.9273** | 0.1010 |
-| **E6_s44 Chosen (with lanes)** | **92.76%** | **0.9273** | **0.0836** |
+| **E6_s44 Chosen (with live backend lanes)** | **92.76%** | **0.9273** | **0.0823** |
 
 - **Test ECE:** `0.0165` before `T` → `0.0164` after `T`.
 - **Test conformal shortlist:** `94.71%` coverage, average shortlist size `1.09`.

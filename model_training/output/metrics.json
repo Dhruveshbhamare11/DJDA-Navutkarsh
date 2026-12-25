@@ -14,6 +14,6 @@
     "temperature": 1.0003321170806885,
     "qhat": 0.8689558506011963,
     "harm_score_auto_only_mean": 0.10097402597402598,
-    "harm_score_with_lanes_mean": 0.0836038961038961
+    "harm_score_with_lanes_mean": 0.08230519480519481
   }
 }

@@ -1,5 +1,6 @@
 """Automated contract tests for Step 2 mock FastAPI endpoints and schemas."""
 
+import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -23,6 +24,8 @@ class TestMockAPIContract(unittest.TestCase):
     """Verify all 6 API contract endpoints and Pydantic validation rules in mock mode."""
 
     def setUp(self) -> None:
+        self._env_patcher = patch.dict(os.environ, {"INTENTFIT_MOCK": "1"})
+        self._env_patcher.start()
         self._patcher = patch(
             "backend.app.predictor",
             IntentPredictor(model_dir=Path("__nonexistent_mock_dir__")),
@@ -31,6 +34,7 @@ class TestMockAPIContract(unittest.TestCase):
 
     def tearDown(self) -> None:
         self._patcher.stop()
+        self._env_patcher.stop()
 
     def test_routes_registered_on_fastapi_app(self) -> None:
         paths = {route.path for route in app.routes}
@@ -38,8 +42,9 @@ class TestMockAPIContract(unittest.TestCase):
             self.assertIn(expected, paths)
 
     def test_health_returns_mock_mode(self) -> None:
-        res = get_health()
-        self.assertEqual(res.model_dump(), {"mode": "mock"})
+        res = get_health().model_dump()
+        self.assertEqual(res["mode"], "mock")
+        self.assertFalse(res["safe_mode"])
 
     def test_intents_returns_list(self) -> None:
         items = get_intents()
@@ -61,7 +66,8 @@ class TestMockAPIContract(unittest.TestCase):
             for key in ("intent", "desk", "reply", "options", "helper_card"):
                 self.assertIn(key, res)
             if expected_lane == "question":
-                self.assertEqual(len(res["options"]), 2)
+                self.assertGreaterEqual(len(res["options"]), 2)
+                self.assertEqual(res["options"][-1]["intent"], "none_of_these")
 
     def test_route_masks_card_number(self) -> None:
         res = post_route(RouteRequest(message="Lost card 4111222233334444")).model_dump()

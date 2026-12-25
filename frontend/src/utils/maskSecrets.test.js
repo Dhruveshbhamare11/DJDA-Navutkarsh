@@ -17,11 +17,24 @@ describe("maskSensitiveTokens", () => {
   });
 });
 
-describe("routeCustomerMessage (SAMPLE fallback)", () => {
-  it("routes theft/fraud messages to the red lane with masked secrets", async () => {
-    const result = await routeCustomerMessage("My phone was stolen and pin 1234 was used", 0.9);
-    expect(result.lane).toBe("red");
-    expect(result.desk).toBe("Fraud and security");
-    expect(result.helper_card.message).not.toContain("1234");
+describe("routeCustomerMessage (offline safety & explicit SAMPLE mock)", () => {
+  it("refuses to invent a fake route when backend is offline without mock flag", async () => {
+    window.localStorage.removeItem("intentfit-mock");
+    await expect(
+      routeCustomerMessage("My phone was stolen and pin 1234 was used", 0.9)
+    ).rejects.toThrow("Message was NOT sent");
+  });
+
+  it("routes theft/fraud messages to red lane only when explicit mock is enabled", async () => {
+    window.localStorage.setItem("intentfit-mock", "1");
+    try {
+      const result = await routeCustomerMessage("My phone was stolen and pin 1234 was used", 0.9);
+      expect(result.isSample).toBe(true);
+      expect(result.lane).toBe("red");
+      expect(result.desk).toBe("Fraud and security");
+      expect(result.helper_card.message).not.toContain("1234");
+    } finally {
+      window.localStorage.removeItem("intentfit-mock");
+    }
   });
 });

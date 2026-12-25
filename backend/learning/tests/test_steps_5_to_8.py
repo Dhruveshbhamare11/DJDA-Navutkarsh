@@ -32,12 +32,12 @@ class TestStepsFiveToEight(unittest.TestCase):
             self.assertEqual(store.get_question_label("topping_up_by_card"), "Adding money failed")
             self.assertIn("Transfers", store.get_reply("unknown_intent", "auto", "Transfers"))
 
-    def test_predictor_defaults_to_mock_when_model_dir_missing(self) -> None:
+    def test_predictor_enters_safe_mode_when_model_dir_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             pred = IntentPredictor(model_dir=Path(tmp) / "missing_model")
-            self.assertEqual(pred.mode, "mock")
-            probs = pred.predict_probs("My card was stolen")
-            self.assertIn("lost_or_stolen_card", probs)
+            self.assertTrue(pred.is_safe_mode)
+            with self.assertRaises(RuntimeError):
+                pred.predict_probs("My card was stolen")
 
     def test_save_masked_feedback_never_writes_raw_secrets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
