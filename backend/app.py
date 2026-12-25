@@ -121,7 +121,12 @@ def post_route(payload: RouteRequest) -> RouteResponse:
 
 def _validate_known_intent(intent_name: str) -> None:
     """Reject unknown intent names with 422 instead of silently accepting them."""
-    known = {item["intent"] for item in predictor.list_intents()}
+    try:
+        # Build the authoritative set of 77 supported intents from the active predictor.
+        known = {item["intent"] for item in predictor.list_intents()}
+    except Exception as exc:
+        # Surface predictor lookup failures clearly rather than masking them as 422.
+        raise HTTPException(status_code=500, detail=f"Intent catalog unavailable: {exc}") from exc
     if intent_name not in known:
         raise HTTPException(status_code=422, detail=f"Unknown intent: '{intent_name}'")
 
