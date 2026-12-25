@@ -30,6 +30,13 @@ RED_WORDS: tuple[str, ...] = (
     "didn't make",
     "unauthorised",
     "unauthorized",
+    "chori",
+    "chura liya",
+    "dhokha",
+    "fraud ho gaya",
+    "card kho gaya",
+    "phone kho gaya",
+    "paise kat gaye without permission",
 )
 
 

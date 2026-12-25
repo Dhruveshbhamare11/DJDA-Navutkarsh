@@ -68,9 +68,15 @@ def explain_why(message: str, predictor: IntentPredictor) -> dict:
 
 
 def _summarize_route(masked_text: str, predictor: IntentPredictor, threshold: float) -> dict:
-    """Run prediction + lane decision and return a compact summary for Flip It."""
+    """Run prediction + lane decision using the exact same cutoffs as /route."""
     probs = predictor.predict_probs(masked_text)
-    decision = choose_lane(masked_text, probs, qhat=predictor.qhat, auto_threshold=threshold)
+    decision = choose_lane(
+        masked_text,
+        probs,
+        qhat=predictor.qhat,
+        auto_threshold=threshold,
+        cutoffs=predictor.cutoffs,
+    )
     top_prob = decision["top3"][0][1] if decision["top3"] else 0.0
     return {
         "message": masked_text,
@@ -88,8 +94,9 @@ def flip_it(
     auto_threshold: float | None = None,
 ) -> dict:
     """Compare original vs edited message to show when intent, desk, or lane flips."""
-    # Default auto threshold matches PROJECT.md (0.90) unless slider overrides it.
-    threshold = 0.90 if auto_threshold is None else auto_threshold
+    # Default auto threshold matches router.json unless slider overrides it.
+    default_auto = float(predictor.cutoffs.get("auto_desk_conf", 0.90))
+    threshold = default_auto if auto_threshold is None else auto_threshold
     masked_orig = mask_secrets(original_message)
     masked_edit = mask_secrets(edited_message)
 

@@ -1,0 +1,15 @@
+{
+  "pre_2027_cutoff": "2026-12-31",
+  "pre_2027_working_days": 3,
+  "post_2027_calendar_days": 5,
+  "holidays": [
+    "2026-12-25"
+  ],
+  "steps": [
+    "Freeze your card immediately",
+    "Tell your bank right away",
+    "Call 1930 or report at cybercrime.gov.in",
+    "Keep screenshots, bank alerts, and transaction IDs"
+  ],
+  "disclaimer": "Estimate only. Conditions apply, for example if an OTP or PIN was shared. Confirm with your bank."
+}

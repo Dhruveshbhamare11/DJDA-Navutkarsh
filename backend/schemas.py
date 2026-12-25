@@ -34,6 +34,7 @@ class RouteRequest(BaseModel):
         le=1.0,
         description="Optional override for auto-routing confidence threshold",
     )
+    customer_id: Optional[str] = Field(default=None, description="Optional demo customer id")
 
     @field_validator("message")
     @classmethod
@@ -48,6 +49,9 @@ class AnswerRequest(BaseModel):
     # Original message is re-validated and masked before finalizing route.
     message: str = Field(..., description="Original customer message (max 500 chars)")
     intent: str = Field(..., min_length=1, description="Intent selected by customer")
+    customer_id: Optional[str] = None
+    asked_question: Optional[str] = None
+    confused_intents: Optional[list[str]] = None
 
     @field_validator("message")
     @classmethod
@@ -95,6 +99,7 @@ class HelperCard(BaseModel):
     desk_confidence: float = Field(..., ge=0.0, le=1.0)
     urgency: Literal["high", "normal"]
     reason: str
+    collision_info: Optional[dict] = None
 
 
 class RouteResponse(BaseModel):
@@ -108,6 +113,11 @@ class RouteResponse(BaseModel):
     # Non-empty only when lane == 'question'.
     options: list[QuestionOption]
     helper_card: HelperCard
+    # Phase 1-3 contract additions (defaults preserve backward compatibility).
+    safe_mode: bool = False
+    not_understood: bool = False
+    protection: Optional[dict] = None
+    repeat: Optional[dict] = None
 
 
 class IntentItem(BaseModel):
@@ -122,6 +132,35 @@ class HealthResponse(BaseModel):
 
     # Switches from 'mock' to 'model' once backend/model/ is loaded.
     mode: Literal["mock", "model"]
+    safe_mode: bool = False
+    reason: str = ""
+
+
+class SafeModeRequest(BaseModel):
+    """Input payload for POST /safemode."""
+
+    on: bool
+
+
+class SafeModeResponse(BaseModel):
+    """Output payload for POST /safemode."""
+
+    safe_mode: bool
+    reason: str
+
+
+class ProtectionRequest(BaseModel):
+    """Input payload for POST /protection."""
+
+    transaction_date: Optional[str] = None
+    alert_date: Optional[str] = None
+
+
+class CaseActionRequest(BaseModel):
+    """Input payload for POST /case/resolve and POST /case/split."""
+
+    case_id: str = Field(..., min_length=1)
+    message_index: int = -1
 
 
 class FeedbackResponse(BaseModel):
