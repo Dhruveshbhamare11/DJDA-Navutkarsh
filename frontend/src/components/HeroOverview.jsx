@@ -294,7 +294,7 @@ export function HeroOverview({ backendStatus, onOpenCustomer, onOpenControl }) {
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", color: "var(--text-low)", marginTop: "2px" }}>
                       <span>Macro-F1</span>
-                      <span style={{ color: "#10b981" }}>SAMPLE</span>
+                      <span style={{ color: "#10b981" }}>{backendStatus.online ? "MEASURED" : "SAMPLE"}</span>
                     </div>
                   </div>
 

@@ -1,0 +1,31 @@
+{
+  "stay_same": [
+    {
+      "name": "typo_card_declined",
+      "original": "My card was declined at the shop",
+      "varied": "My crd was declind at the shop"
+    },
+    {
+      "name": "changed_name_transfer",
+      "original": "I sent money to Priya two hours ago and it has not arrived",
+      "varied": "I sent money to Ramesh two hours ago and it has not arrived"
+    },
+    {
+      "name": "changed_amount_transfer",
+      "original": "I sent Rs 500 to my sister and it has not arrived",
+      "varied": "I sent Rs 12000 to my sister and it has not arrived"
+    }
+  ],
+  "should_change": [
+    {
+      "name": "pending_to_failed_topup",
+      "original": "My top up is pending",
+      "varied": "My top up failed"
+    },
+    {
+      "name": "pending_to_failed_transfer",
+      "original": "My bank transfer is pending",
+      "varied": "My bank transfer failed"
+    }
+  ]
+}

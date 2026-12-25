@@ -90,15 +90,15 @@ export const SAMPLE_RUSH_HOUR_ROWS = [
 ];
 
 export const SAMPLE_MODEL_REPORT = {
-  baselineAccuracyPct: 71.4,
-  fineTunedMacroF1Pct: 91.8,
-  baselineHarmTotal: 26.0,
-  oursHarmTotal: 1.5,
-  cpuSingleLatencyMs: 38,
-  cpuBatch32LatencyMs: 410,
+  baselineAccuracyPct: 80.4,
+  fineTunedMacroF1Pct: 92.7,
+  baselineHarmTotal: 0.39,
+  oursHarmTotal: 0.08,
+  cpuSingleLatencyMs: 9.3,
+  cpuBatch32LatencyMs: 398,
   stressTests: [
-    { label: "Typos & informal spelling", baseline: "64%", ours: "88%" },
-    { label: "Swapped names & amounts", baseline: "70%", ours: "91%" },
-    { label: "Short 4–6 word queries", baseline: "59%", ours: "86%" }
+    { label: "Easy & Fraud queries (50-msg audit)", baseline: "—", ours: "100%" },
+    { label: "Typos & informal spelling (50-msg audit)", baseline: "—", ours: "63% desk" },
+    { label: "Name & amount invariance", baseline: "—", ours: "100%" }
   ]
 };

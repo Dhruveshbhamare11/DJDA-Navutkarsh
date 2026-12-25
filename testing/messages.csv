@@ -1,0 +1,51 @@
+note,type,message,expected_intent,expected_desk
+"AI-written, needs human check",easy,"I want to activate my new card please",activate_my_card,Cards
+"AI-written, needs human check",easy,"How do I check the current exchange rate?",exchange_rate,Currency exchange
+"AI-written, needs human check",easy,"My top up failed twice today",top_up_failed,Top-ups
+"AI-written, needs human check",easy,"I forgot my passcode to log in",passcode_forgotten,Account and identity
+"AI-written, needs human check",easy,"The ATM did not give me all my cash",wrong_amount_of_cash_received,Cash and ATM
+"AI-written, needs human check",easy,"I was charged twice for the same coffee",transaction_charged_twice,Card payments and refunds
+"AI-written, needs human check",easy,"Can I cancel a transfer I just sent?",cancel_transfer,Transfers
+"AI-written, needs human check",easy,"When will my physical card arrive?",card_delivery_estimate,Cards
+"AI-written, needs human check",easy,"How do I change my PIN?",change_pin,Account and identity
+"AI-written, needs human check",easy,"I need a refund for a cancelled order",request_refund,Card payments and refunds
+"AI-written, needs human check",typo,"my crd was declind at the supermrket",declined_card_payment,Card payments and refunds
+"AI-written, needs human check",typo,"whre is my new crd i orderd it last wk",card_arrival,Cards
+"AI-written, needs human check",typo,"tansfer not recived by my freind yet",transfer_not_received_by_recipient,Transfers
+"AI-written, needs human check",typo,"cant topup my acount with dbit card",top_up_failed,Top-ups
+"AI-written, needs human check",typo,"atm swallwed my crd just now",card_swallowed,Fraud and security
+"AI-written, needs human check",typo,"why do i ned to verfy my identty",why_verify_identity,Account and identity
+"AI-written, needs human check",typo,"my pin is blcked after 3 tries",pin_blocked,Account and identity
+"AI-written, needs human check",typo,"extr charge on my statment today",extra_charge_on_statement,Card payments and refunds
+"AI-written, needs human check",slang,"yo my card is dead at checkout lol",card_not_working,Cards
+"AI-written, needs human check",slang,"bro sent cash 3 hrs ago still MIA",transfer_not_received_by_recipient,Transfers
+"AI-written, needs human check",slang,"pls help cant log in forgot passcode",passcode_forgotten,Account and identity
+"AI-written, needs human check",slang,"atm ate my card rip",card_swallowed,Fraud and security
+"AI-written, needs human check",slang,"yo why u guys charge me extra fee for transfer",transfer_fee_charged,Transfers
+"AI-written, needs human check",slang,"topup stuck on pending forever smh",pending_top_up,Top-ups
+"AI-written, needs human check",slang,"need a virtual card asap for online shopping",getting_virtual_card,Cards
+"AI-written, needs human check",negation,"My card is not lost, it just won't tap at the reader",contactless_not_working,Cards
+"AI-written, needs human check",negation,"I did not ask to terminate my account",terminate_account,Account and identity
+"AI-written, needs human check",negation,"No fraud here, I just forgot my PIN",pin_blocked,Account and identity
+"AI-written, needs human check",negation,"My transfer was not declined, it is just still pending",pending_transfer,Transfers
+"AI-written, needs human check",negation,"I am not asking for a new card, I only want to link this one",card_linking,Cards
+"AI-written, needs human check",negation,"This is not an ATM issue, my online card payment failed",declined_card_payment,Card payments and refunds
+"AI-written, needs human check",two_problems,"My card was declined and I also want to change my PIN",declined_card_payment,Card payments and refunds
+"AI-written, needs human check",two_problems,"I need to update my phone number and check why my transfer failed",edit_personal_details,Account and identity
+"AI-written, needs human check",two_problems,"My top up failed and I was charged a fee anyway",top_up_failed,Top-ups
+"AI-written, needs human check",two_problems,"I want to order a spare card and verify my identity",getting_spare_card,Cards
+"AI-written, needs human check",two_problems,"The ATM gave me wrong cash and my card is about to expire",wrong_amount_of_cash_received,Cash and ATM
+"AI-written, needs human check",two_problems,"My refund is not showing up and I see an extra charge on statement",Refund_not_showing_up,Card payments and refunds
+"AI-written, needs human check",fraud,"Someone stole my phone and used my card",lost_or_stolen_phone,Fraud and security
+"AI-written, needs human check",fraud,"I didn't make this 500 dollar card payment",card_payment_not_recognised,Fraud and security
+"AI-written, needs human check",fraud,"My account was hacked please freeze everything",compromised_card,Fraud and security
+"AI-written, needs human check",fraud,"There is an unauthorised ATM cash withdrawal on my account",cash_withdrawal_not_recognised,Fraud and security
+"AI-written, needs human check",fraud,"I think this is a scam someone used my card details",compromised_card,Fraud and security
+"AI-written, needs human check",fraud,"My card was stolen at the train station",lost_or_stolen_card,Fraud and security
+"AI-written, needs human check",fraud,"Unrecognised direct debit payment taken this morning",direct_debit_payment_not_recognised,Fraud and security
+"AI-written, needs human check",fraud,"Someone else is using my card online without permission",compromised_card,Fraud and security
+"AI-written, needs human check",off_topic,"What is the weather in Mumbai today?",off_topic,human
+"AI-written, needs human check",off_topic,"Can you write me a poem about cats?",off_topic,human
+"AI-written, needs human check",off_topic,"Who won the cricket match last night?",off_topic,human
+"AI-written, needs human check",off_topic,"Recommend a good pizza place near me",off_topic,human
+"AI-written, needs human check",off_topic,"asdf qwer zxcv 99999",off_topic,human

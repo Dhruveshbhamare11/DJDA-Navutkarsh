@@ -15,7 +15,9 @@ export default defineConfig({
       "/feedback": "http://127.0.0.1:8000",
       "/intents": "http://127.0.0.1:8000",
       "/rushhour": "http://127.0.0.1:8000",
-      "/health": "http://127.0.0.1:8000"
+      "/health": "http://127.0.0.1:8000",
+      "/why": "http://127.0.0.1:8000",
+      "/flip": "http://127.0.0.1:8000"
     }
   },
   test: {
