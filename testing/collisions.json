@@ -1,0 +1,66 @@
+[
+  {
+    "pair": ["transfer_not_received_by_recipient", "balance_not_updated_after_bank_transfer"],
+    "question": "Is your transfer missing on the receiver's side, or is your own balance not updated?",
+    "labels": {
+      "transfer_not_received_by_recipient": "Money did not reach the person I sent it to",
+      "balance_not_updated_after_bank_transfer": "I added money by bank transfer and my balance did not update"
+    }
+  },
+  {
+    "pair": ["verify_my_identity", "why_verify_identity"],
+    "question": "Do you need help completing the ID check, or are you asking why we need it?",
+    "labels": {
+      "verify_my_identity": "Help me complete my identity check",
+      "why_verify_identity": "Why do I need to verify my identity?"
+    }
+  },
+  {
+    "pair": ["declined_transfer", "failed_transfer"],
+    "question": "Was your transfer blocked before sending, or did it fail after you submitted it?",
+    "labels": {
+      "declined_transfer": "My transfer was declined / blocked",
+      "failed_transfer": "My transfer failed to go through"
+    }
+  },
+  {
+    "pair": ["top_up_by_bank_transfer_charge", "top_up_by_card_charge"],
+    "question": "Were you charged a fee on a bank transfer top-up or a card top-up?",
+    "labels": {
+      "top_up_by_bank_transfer_charge": "Fee on a bank transfer top-up",
+      "top_up_by_card_charge": "Fee on a card top-up"
+    }
+  },
+  {
+    "pair": ["top_up_reverted", "top_up_failed"],
+    "question": "Did your top-up go through and reverse later, or fail right away?",
+    "labels": {
+      "top_up_reverted": "Top-up went through then reversed",
+      "top_up_failed": "Top-up failed immediately"
+    }
+  },
+  {
+    "pair": ["disposable_card_limits", "get_disposable_virtual_card"],
+    "question": "Are you asking about the spending limit on a disposable card, or how to get one?",
+    "labels": {
+      "disposable_card_limits": "Limits on a disposable virtual card",
+      "get_disposable_virtual_card": "How to get a disposable virtual card"
+    }
+  },
+  {
+    "pair": ["balance_not_updated_after_cheque_or_cash_deposit", "pending_cash_withdrawal"],
+    "question": "Are you waiting on a cash/cheque deposit to show up, or an ATM cash withdrawal?",
+    "labels": {
+      "balance_not_updated_after_cheque_or_cash_deposit": "Cash or cheque deposit not in my balance",
+      "pending_cash_withdrawal": "Cash withdrawal still pending"
+    }
+  },
+  {
+    "pair": ["declined_transfer", "beneficiary_not_allowed"],
+    "question": "Was the transfer declined generally, or is this recipient/account not allowed?",
+    "labels": {
+      "declined_transfer": "My transfer was declined",
+      "beneficiary_not_allowed": "This recipient or account is not allowed"
+    }
+  }
+]

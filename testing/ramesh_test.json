@@ -1,0 +1,17 @@
+[
+  {
+    "message": "card no work at shop",
+    "expected_desk": "Cards",
+    "example": true
+  },
+  {
+    "message": "paise bheje abhi tak nahi pahunche",
+    "expected_desk": "Transfers",
+    "example": true
+  },
+  {
+    "message": "mera phone kho gaya train me",
+    "expected_desk": "Fraud and security",
+    "example": true
+  }
+]

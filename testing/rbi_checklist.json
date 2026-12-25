@@ -1,0 +1,76 @@
+{
+  "title": "RBI FREE-AI self-check (prototype)",
+  "disclaimer": "FREE-AI is a committee report of 13 August 2025 with recommendations, not binding rules; this is not a compliance certificate.",
+  "items": [
+    {
+      "id": 1,
+      "item": "Customer told they are talking to AI",
+      "status": "Done",
+      "proof_tab": "customer",
+      "proof_label": "Customer Chat AI notice"
+    },
+    {
+      "id": 2,
+      "item": "Limits of the AI shown",
+      "status": "Done",
+      "proof_tab": "control",
+      "proof_label": "Control Room Model Card & report.md"
+    },
+    {
+      "id": 3,
+      "item": "Customer can ask for a human at any time",
+      "status": "Done",
+      "proof_tab": "customer",
+      "proof_label": "Talk to a human button in Customer Chat"
+    },
+    {
+      "id": 4,
+      "item": "Reason shown for each decision",
+      "status": "Done",
+      "proof_tab": "agent",
+      "proof_label": "Agent Console Helper Card"
+    },
+    {
+      "id": 5,
+      "item": "Customer can dispute a result",
+      "status": "Partial",
+      "proof_tab": "agent",
+      "proof_label": "Agent Console Fool My Bot (agent-side)"
+    },
+    {
+      "id": 6,
+      "item": "Fallback when AI fails (Safe Mode)",
+      "status": "Done",
+      "proof_tab": "control",
+      "proof_label": "Break the AI toggle & Safe Mode"
+    },
+    {
+      "id": 7,
+      "item": "Secrets masked before saving",
+      "status": "Done",
+      "proof_tab": "agent",
+      "proof_label": "Masked transcripts & corrections.csv"
+    },
+    {
+      "id": 8,
+      "item": "Human review of a sample of automatic routes",
+      "status": "Not done",
+      "proof_tab": "agent",
+      "proof_label": "Not implemented yet"
+    },
+    {
+      "id": 9,
+      "item": "Audit log of decisions (masked)",
+      "status": "Partial",
+      "proof_tab": "agent",
+      "proof_label": "Only feedback saved to corrections.csv"
+    },
+    {
+      "id": 10,
+      "item": "Fairness testing across languages",
+      "status": "Partial",
+      "proof_tab": "ramesh",
+      "proof_label": "Ramesh Test & Hinglish guard"
+    }
+  ]
+}
