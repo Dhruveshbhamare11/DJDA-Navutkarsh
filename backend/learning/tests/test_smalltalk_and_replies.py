@@ -1,8 +1,10 @@
 """Unit tests for Phase 2 small-talk matcher and 77-intent replies."""
 
 import json
+import os
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from backend.app import (
     get_cases,
@@ -11,6 +13,7 @@ from backend.app import (
     post_route,
     post_safemode,
 )
+from backend.predictor import IntentPredictor
 from backend.replies_loader import RepliesStore
 from backend.schemas import AnswerRequest, RouteRequest, SafeModeRequest
 
@@ -19,7 +22,18 @@ class TestSmallTalkAndReplies(unittest.TestCase):
     """Verify whole-message small talk, Safe Mode small talk, no repeat escalation, and 77 replies."""
 
     def setUp(self) -> None:
+        self._env_patcher = patch.dict(os.environ, {"INTENTFIT_MOCK": "1"})
+        self._env_patcher.start()
+        self._pred_patcher = patch(
+            "backend.app.predictor",
+            IntentPredictor(model_dir=Path("__nonexistent_mock_dir__")),
+        )
+        self._pred_patcher.start()
         post_case_reset()
+
+    def tearDown(self) -> None:
+        self._pred_patcher.stop()
+        self._env_patcher.stop()
 
     def test_greetings_work_even_in_safe_mode_without_creating_tickets(self) -> None:
         try:
@@ -47,9 +61,10 @@ class TestSmallTalkAndReplies(unittest.TestCase):
         self.assertFalse(red.smalltalk)
         self.assertEqual(red.lane, "red")
 
-        topup = post_route(RouteRequest(message="hello, my top up failed"))
-        self.assertFalse(topup.smalltalk)
-        self.assertEqual(topup.desk, "Top-ups")
+        # "hello, my transfer has not arrived" bypasses smalltalk and routes to Transfers.
+        tr = post_route(RouteRequest(message="hello, my transfer has not arrived"))
+        self.assertFalse(tr.smalltalk)
+        self.assertEqual(tr.desk, "Transfers")
 
     def test_all_77_intents_and_8_desks_have_non_empty_replies(self) -> None:
         store = RepliesStore()
@@ -67,7 +82,7 @@ class TestSmallTalkAndReplies(unittest.TestCase):
         self.assertIn("A team member will review it.", ans.reply)
 
     def test_humanized_guidance_and_followup_context(self) -> None:
-        first = post_route(RouteRequest(message="my top up failed"))
+        first = post_route(RouteRequest(message="My transfer has not arrived"))
         self.assertIn("Quick check:", first.reply)
 
         followup = post_route(
@@ -77,7 +92,7 @@ class TestSmallTalkAndReplies(unittest.TestCase):
                 last_desk=first.desk,
             )
         )
-        self.assertEqual(followup.desk, "Top-ups")
+        self.assertEqual(followup.desk, "Transfers")
 
         work_q = post_route(RouteRequest(message="what is your work"))
         self.assertTrue(work_q.smalltalk)
