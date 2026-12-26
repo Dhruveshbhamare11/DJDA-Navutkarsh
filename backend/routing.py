@@ -30,6 +30,21 @@ RED_WORDS: tuple[str, ...] = (
     "scam",
     "someone used",
     "didn't make",
+    "didnt make",
+    "did not make",
+    "never made",
+    "i didn't authorise",
+    "i didn't authorize",
+    "didn't authorise",
+    "didn't authorize",
+    "didnt authorise",
+    "didnt authorize",
+    "without my permission",
+    "card is missing",
+    "lost my card",
+    "lost my phone",
+    "someone withdrew",
+    "money was taken",
     "unauthorised",
     "unauthorized",
     "chori",
@@ -38,8 +53,17 @@ RED_WORDS: tuple[str, ...] = (
     "fraud ho gaya",
     "card kho gaya",
     "phone kho gaya",
-    "paise kat gaye without permission",
+    "kho gaya",
+    "paise kat gaye without",
 )
+
+
+def has_red_word(text: str) -> bool:
+    """Normalize curly apostrophes, strip negations, and check English/Hinglish red phrases."""
+    lower_msg = text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("\u02bc", "'")
+    for neg in ("no fraud", "not fraud", "not a scam", "not hacked", "not stolen"):
+        lower_msg = lower_msg.replace(neg, "")
+    return any(word in lower_msg for word in RED_WORDS)
 
 
 def get_desk(intent_name: str) -> str:
@@ -98,18 +122,14 @@ def choose_lane(
         fraud_prob = desk_probs.get("Fraud and security", 0.0)
         desk_confidence = min(1.0, desk_probs.get(top_desk, 0.0))
         shortlist = build_shortlist(intent_probs, qhat=qhat)
-        lower_msg = masked_message.lower()
-        red_check_msg = lower_msg
-        for neg in ("no fraud", "not fraud", "not a scam", "not hacked", "not stolen"):
-            red_check_msg = red_check_msg.replace(neg, "")
-        has_red_word = any(word in red_check_msg for word in RED_WORDS)
+        has_red = has_red_word(masked_message)
 
         red_fraud_prob = float((cutoffs or {}).get("red_fraud_prob", 0.20))
         human_min_top_prob = float((cutoffs or {}).get("human_min_top_prob", 0.30))
         human_max_shortlist = int((cutoffs or {}).get("human_max_shortlist", 5))
 
         # Rule 1: Red alert (possible fraud/theft -> human first)
-        if fraud_prob >= red_fraud_prob or has_red_word:
+        if fraud_prob >= red_fraud_prob or has_red:
             fraud_top = next(
                 (name for name, _ in ranked if get_desk(name) == "Fraud and security"),
                 top_intent,

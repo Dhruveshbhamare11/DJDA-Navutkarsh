@@ -11,6 +11,16 @@ describe("maskSensitiveTokens", () => {
     expect(masked).toContain("****");
   });
 
+  it("masks prefix OTP, password, account and Aadhaar while preserving amounts and years", () => {
+    const raw = "4321 is my otp and my password is Secret123, aadhaar 1234 5678 9012, paid 5000 in 2026";
+    const masked = maskSensitiveTokens(raw);
+    expect(masked).not.toContain("4321");
+    expect(masked).not.toContain("Secret123");
+    expect(masked).not.toContain("9012");
+    expect(masked).toContain("5000");
+    expect(masked).toContain("2026");
+  });
+
   it("caps message length at 500 characters", () => {
     const longInput = "a".repeat(650);
     expect(maskSensitiveTokens(longInput).length).toBe(500);

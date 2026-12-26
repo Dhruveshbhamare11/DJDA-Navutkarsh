@@ -36,6 +36,8 @@ class RouteRequest(BaseModel):
     )
     customer_id: Optional[str] = Field(default=None, description="Optional demo customer id")
     language: Optional[str] = Field(default="en", description="Customer-chosen language: en, hi, mr")
+    last_intent: Optional[str] = Field(default=None, description="Previous turn intent for follow-up context")
+    last_desk: Optional[str] = Field(default=None, description="Previous turn desk for follow-up context")
 
     @field_validator("message")
     @classmethod
@@ -121,6 +123,7 @@ class RouteResponse(BaseModel):
     # Phase 1-3 contract additions (defaults preserve backward compatibility).
     safe_mode: bool = False
     not_understood: bool = False
+    smalltalk: bool = False
     protection: Optional[dict] = None
     repeat: Optional[dict] = None
 

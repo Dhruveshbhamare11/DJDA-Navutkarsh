@@ -7,22 +7,21 @@ from typing import Optional
 from fastapi import HTTPException
 
 from backend.collisions import resolve_question
+from backend.gemini_fallback import ask_gemini_fallback
 from backend.language_guard import BILINGUAL_TOPIC_OPTIONS, check_language_guard
 from backend.multilingual_copy import get_lang_text
 from backend.multilingual_pipeline import route_multilingual_message
 from backend.protection import compute_protection
-from backend.routing import RED_WORDS, choose_lane, get_desk
+from backend.routing import choose_lane, get_desk, has_red_word
 from backend.schemas import AnswerRequest, RouteResponse
 from backend.security import mask_secrets
+from backend.smalltalk import DESK_GUIDANCE, DESK_MCQ_FOLLOWUPS, match_smalltalk
 from backend.translate import normalize_chat_language, normalize_devanagari_digits
 
 
 def has_red_word_safe(masked_message: str) -> bool:
-    """Check red keywords with simple negation guard."""
-    lower_msg = masked_message.lower()
-    for neg in ("no fraud", "not fraud", "not a scam", "not hacked", "not stolen"):
-        lower_msg = lower_msg.replace(neg, "")
-    return any(word in lower_msg for word in RED_WORDS)
+    """Delegate red-word detection to the shared routing helper."""
+    return has_red_word(masked_message)
 
 
 def build_safe_mode_response(masked_message: str, reason: str) -> RouteResponse:
@@ -100,10 +99,37 @@ def route_message_core(
     auto_threshold: float | None = None,
     customer_id: Optional[str] = None,
     language: Optional[str] = "en",
+    last_intent: Optional[str] = None,
+    last_desk: Optional[str] = None,
 ) -> RouteResponse:
     """Shared routing pipeline used by POST /route and GET /rameshtest."""
-    # Convert Devanagari digits (०-९) to 0-9, then mask card numbers, PINs, and OTPs.
+    # Convert Devanagari digits (०-९) to 0-9, then mask card/account/Aadhaar/PIN/OTP/passwords.
     masked = mask_secrets(normalize_devanagari_digits(message))
+    is_red_kw = has_red_word_safe(masked)
+
+    # Check red/fraud words before small talk so "hi my card is stolen" goes to red.
+    if not is_red_kw:
+        st = match_smalltalk(masked)
+        if st is not None:
+            return RouteResponse(
+                lane="question",
+                intent="smalltalk",
+                desk="Cards",
+                reply=st["reply"],
+                options=BILINGUAL_TOPIC_OPTIONS if st["show_topics"] else [],
+                safe_mode=predictor.is_safe_mode,
+                not_understood=False,
+                smalltalk=True,
+                protection=None,
+                helper_card={
+                    "message": masked,
+                    "top3": [],
+                    "shortlist_size": len(BILINGUAL_TOPIC_OPTIONS) if st["show_topics"] else 0,
+                    "desk_confidence": 0.0,
+                    "urgency": "normal",
+                    "reason": f"Small talk matched ({st['type']}); no ticket created.",
+                },
+            )
 
     multi_res = route_multilingual_message(
         masked=masked,
@@ -122,8 +148,8 @@ def route_message_core(
         return apply_repeat_intel(res, case_store, customer_id, masked, safe_mode=True)
 
     try:
-        # Step 1: Check English & Hinglish red words before language guard.
-        if has_red_word_safe(masked):
+        # Step 3: Run model directly on red-word messages, else run language guard first.
+        if is_red_kw:
             probs = predictor.predict_probs(masked)
             default_auto = float(predictor.cutoffs.get("auto_desk_conf", 0.90))
             threshold = default_auto if auto_threshold is None else auto_threshold
@@ -131,7 +157,7 @@ def route_message_core(
                 masked, probs, qhat=predictor.qhat, auto_threshold=threshold, cutoffs=predictor.cutoffs
             )
         else:
-            # Step 2: Detect Devanagari, Hinglish, or >60% OOV words and ask topic.
+            # Detect Devanagari, Hinglish, or >60% OOV words and ask topic.
             lang = check_language_guard(masked)
             if lang["not_understood"]:
                 res = RouteResponse(
@@ -154,15 +180,26 @@ def route_message_core(
                 )
                 return apply_repeat_intel(res, case_store, customer_id, masked, safe_mode=False)
 
-            # Step 3: Run DistilBERT inference and apply 5-step lane rules.
+            # Run DistilBERT inference and apply 5-step lane rules.
             probs = predictor.predict_probs(masked)
+            top_p = max(probs.values()) if probs else 0.0
+            if (
+                last_intent
+                and last_intent not in ("smalltalk", "unknown", "none_of_these")
+                and not last_intent.startswith("desk:")
+                and len(masked.split()) <= 6
+                and top_p < 0.65
+            ):
+                # Short follow-up ("still not working", "tried that"): re-score with prior intent context.
+                ctx_text = f"{masked} (regarding {last_intent.replace('_', ' ')})"
+                probs = predictor.predict_probs(ctx_text)
             default_auto = float(predictor.cutoffs.get("auto_desk_conf", 0.90))
             threshold = default_auto if auto_threshold is None else auto_threshold
             decision = choose_lane(
                 masked, probs, qhat=predictor.qhat, auto_threshold=threshold, cutoffs=predictor.cutoffs
             )
 
-        # Step 4: Resolve collision question (up to 3 shortlist options + None of these).
+        # Step 4: Resolve collision question or attach topic buttons on low-confidence human review.
         options = []
         collision_info = None
         if decision["lane"] == "question":
@@ -175,12 +212,30 @@ def route_message_core(
                 "picked": None,
             }
         else:
-            reply = replies_store.get_reply(
-                intent=decision["intent"],
-                lane=decision["lane"],
-                desk=decision["desk"],
-                is_mock=(predictor.mode == "mock"),
-            )
+            top_prob = max(probs.values()) if probs else 0.0
+            if decision["lane"] == "human":
+                options = BILINGUAL_TOPIC_OPTIONS
+            if decision["lane"] == "human" and top_prob < 0.40:
+                # Outside the 77 trained intents: try 5-key Gemini fallback before human prompt.
+                gemini_reply = ask_gemini_fallback(masked)
+                if gemini_reply:
+                    reply = gemini_reply
+                    decision["reason"] = "Outside 77 banking intents; answered via AI fallback."
+                else:
+                    reply = (
+                        "I want to make sure you get the right help for this. "
+                        "Please pick the closest topic below or share one more detail—a team member will review it too."
+                    )
+            else:
+                reply = replies_store.get_reply(
+                    intent=decision["intent"],
+                    lane=decision["lane"],
+                    desk=decision["desk"],
+                    is_mock=(predictor.mode == "mock"),
+                )
+                tip = DESK_GUIDANCE.get(decision["desk"], "")
+                if tip and decision["intent"] not in ("unknown", "none_of_these"):
+                    reply = f"{reply} {tip}"
 
         # Step 5: Attach RBI Protection Clock for red alerts and track repeat contacts.
         res = RouteResponse(
@@ -212,108 +267,4 @@ def route_message_core(
         return apply_repeat_intel(res, case_store, customer_id, masked, safe_mode=True)
 
 
-def handle_answer_core(
-    payload: AnswerRequest,
-    predictor,
-    replies_store,
-    case_store,
-) -> RouteResponse:
-    """Finalize routing for POST /answer (77 intents, desk:*, or none_of_these)."""
-    masked = mask_secrets(payload.message)
-    cinfo = {
-        "confused": payload.confused_intents or [],
-        "asked": payload.asked_question,
-        "picked": payload.intent,
-    }
-    if payload.intent == "none_of_these":
-        lang = normalize_chat_language(payload.language)
-        repeat = case_store.move_answer_desk(payload.customer_id, masked, "Cards", "none_of_these")
-        return RouteResponse(
-            lane="human",
-            intent="none_of_these",
-            desk="Cards",
-            reply=(
-                get_lang_text(lang, "human_reply")
-                if lang in ("hi", "mr")
-                else "Thank you for letting us know. A human support specialist will review your message."
-            ),
-            options=[],
-            safe_mode=predictor.is_safe_mode,
-            not_understood=False,
-            protection=None,
-            repeat=repeat,
-            helper_card={
-                "message": masked,
-                "top3": [],
-                "shortlist_size": 0,
-                "desk_confidence": 0.0,
-                "urgency": "normal",
-                "reason": "Customer selected 'None of these'; escalated to human review.",
-                "collision_info": {**cinfo, "picked": "None of these"},
-            },
-        )
-
-    if payload.intent.startswith("desk:"):
-        raw_desk = payload.intent.split(":", 1)[1].strip()
-        if raw_desk == "Fraud and security":
-            lane, desk, urgency = "red", "Fraud and security", "high"
-        elif raw_desk == "Human" or not raw_desk:
-            lane, desk, urgency = "human", "Cards", "normal"
-        else:
-            lane, desk, urgency = "human", raw_desk, "normal"
-        reply = replies_store.get_reply(
-            intent="unknown",
-            lane=lane,
-            desk=desk,
-            is_mock=(predictor.mode == "mock"),
-        )
-        repeat = case_store.move_answer_desk(payload.customer_id, masked, desk, payload.intent)
-        return RouteResponse(
-            lane=lane,
-            intent=payload.intent,
-            desk=desk,
-            reply=reply,
-            options=[],
-            safe_mode=predictor.is_safe_mode,
-            not_understood=False,
-            protection=compute_protection() if lane == "red" else None,
-            repeat=repeat,
-            helper_card={
-                "message": masked,
-                "top3": [],
-                "shortlist_size": 1,
-                "desk_confidence": 0.0,
-                "urgency": urgency,
-                "reason": f"Customer selected bilingual topic '{payload.intent}'; routed to {desk}.",
-                "collision_info": cinfo,
-            },
-        )
-
-    desk = get_desk(payload.intent)
-    reply = replies_store.get_reply(
-        intent=payload.intent,
-        lane="auto",
-        desk=desk,
-        is_mock=(predictor.mode == "mock"),
-    )
-    repeat = case_store.move_answer_desk(payload.customer_id, masked, desk, payload.intent)
-    return RouteResponse(
-        lane="auto",
-        intent=payload.intent,
-        desk=desk,
-        reply=reply,
-        options=[],
-        safe_mode=predictor.is_safe_mode,
-        not_understood=False,
-        protection=None,
-        repeat=repeat,
-        helper_card={
-            "message": masked,
-            "top3": [{"intent": payload.intent, "prob": 1.0}],
-            "shortlist_size": 1,
-            "desk_confidence": 1.0,
-            "urgency": "high" if desk == "Fraud and security" else "normal",
-            "reason": f"Customer confirmed intent '{payload.intent}' via clarifying question.",
-            "collision_info": cinfo,
-        },
-    )
+from backend.answer_handler import handle_answer_core  # noqa: E402,F401

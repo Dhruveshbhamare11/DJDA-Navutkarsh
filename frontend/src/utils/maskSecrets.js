@@ -13,19 +13,25 @@ export function maskSensitiveTokens(rawText) {
 
     let sanitized = rawText.slice(0, 500);
 
-    // Mask 12 to 19 digit card/account sequences (with optional spaces or hyphens)
-    sanitized = sanitized.replace(/\b(?:\d[ -]*?){12,19}\b/g, "****");
+    // Mask 9 to 19 digit card, account, or 12-digit Aadhaar numbers (with optional spaces or hyphens)
+    sanitized = sanitized.replace(/\b(?:\d[ -]*?){9,19}\b/g, "****");
 
     // Mask explicit PIN, OTP, CVV, or passcode values
     sanitized = sanitized.replace(
-      /\b(pin|otp|cvv|passcode|code)\s*[:=#-]?\s*\d{3,8}\b/gi,
-      (_, label) => `${label} ****`
+      /\b(pin|otp|passcode|cvv|security\s*code|verification\s*code)((?:\s+(?:is|was|no|number))?[\s:=-]*)\d{3,8}\b/gi,
+      (_, label, sep) => `${label}${sep}****`
     );
 
-    // Mask standalone 4-to-6 digit verification codes preceded by "is" or "was"
+    // Mask prefix phrasing like "4321 is my otp" or "998811 was my pin"
     sanitized = sanitized.replace(
-      /\b(is|was)\s+\d{4,6}\b/gi,
-      (_, verb) => `${verb} ****`
+      /\b\d{3,8}(\s+(?:is|was)\s+(?:my\s+)?(?:pin|otp|passcode|cvv|security\s*code|verification\s*code))\b/gi,
+      (_, suffix) => `****${suffix}`
+    );
+
+    // Mask "my password is <secret>" or "password: <secret>"
+    sanitized = sanitized.replace(
+      /\b(password)((?:\s+(?:is|was))?[\s:=-]*)\S+/gi,
+      (_, label, sep) => `${label}${sep}****`
     );
 
     return sanitized;

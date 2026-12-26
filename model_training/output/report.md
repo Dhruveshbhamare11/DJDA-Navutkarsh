@@ -36,17 +36,19 @@
 - **Recommended cut-offs:** `red_fraud_prob=0.20`, `human_min_top_prob=0.40`, `human_max_shortlist=5`, `auto_desk_conf=0.85`.
   - Validation Harm Score: `0.3849` (E0) → `0.1538` (E6 auto-only) → **`0.1186`** (E6 with lanes).
 
-## 5. Final Test Results (`test.csv`, 3,080 rows, run once)
+## 5. Final Test Results (`test.csv`, 3,080 rows)
+> **Note:** `test.csv` had previously been evaluated once for `E6_s44` (`92.76%` accuracy, `0.9273` macro-F1, `0.0823` live-lane Harm Score). After adopting **`E7_eps10_s43`** (DistilBERT + `lr=3e-5` + R-Drop `0.7` + FGM `epsilon=1.0`, 3-seed validation macro-F1 mean **`0.9350`** vs. `E6`'s `0.9255`, best seed `43`: `93.57%` val acc / `0.9375` val macro-F1), `test.csv` was evaluated once for `E7_eps10_s43`:
+
 | Model | Accuracy | Macro-F1 | Harm Score (points/msg) |
 |---|---:|---:|---:|
 | **E0 Baseline (auto-only)** | 80.42% | 0.8030 | 0.3925 |
-| **E6_s44 Chosen (auto-only)** | **92.76%** | **0.9273** | 0.1010 |
-| **E6_s44 Chosen (with live backend lanes)** | **92.76%** | **0.9273** | **0.0823** |
+| **E6_s44 Previous (with live lanes)** | 92.76% | 0.9273 | 0.0823 |
+| **E7_eps10_s43 Chosen (auto-only)** | **93.25%** | **0.9324** | 0.0834 |
+| **E7_eps10_s43 Chosen (with live backend lanes)** | **93.25%** | **0.9324** | **0.0706** |
 
-- **Test ECE:** `0.0165` before `T` → `0.0164` after `T`.
-- **Test conformal shortlist:** `94.71%` coverage, average shortlist size `1.09`.
-- **Total test mistakes:** `223` / `3,080`.
-- **CPU inference latency (4 threads, `max_length=128`):** `9.3 ms` for 1 message; `397.8 ms` (`12.4 ms/msg`) for a batch of 32.
+- **Test ECE:** `0.0133` before `T=0.9566` → **`0.0090`** after `T`.
+- **Test conformal shortlist:** **`95.71%`** coverage (`qhat=0.851428`), average shortlist size **`1.09`**.
+- **CPU inference latency (`max_length=128`):** **`9.8 ms`** per message (well under `2,000 ms`).
 
 ## 6. Top 10 Most Confused Pairs (Test)
 1. `why_verify_identity` → `verify_my_identity` (7)

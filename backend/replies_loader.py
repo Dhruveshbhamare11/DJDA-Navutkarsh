@@ -50,25 +50,30 @@ class RepliesStore:
             self.questions = {}
 
     def get_reply(self, intent: str, lane: str, desk: str, is_mock: bool = False) -> str:
-        """Return a caring reply from replies.json or a safe fallback (never promises refunds/times)."""
+        """Return a caring reply from replies.json (intent -> desk -> generic fallback)."""
         # Prefix fallback replies with [SAMPLE] when running without real model/replies.
         prefix = "[SAMPLE] " if is_mock and not self.replies else ""
         if lane == "red":
-            return self.replies.get(
-                intent,
-                f"{prefix}We are treating this as urgent for your account safety. "
-                "A security specialist is reviewing your message right now.",
+            return (
+                self.replies.get(intent)
+                or self.replies.get(desk)
+                or f"{prefix}We are treating this as urgent for your account safety. "
+                "A security specialist is reviewing your message right now."
             )
         if lane == "question":
-            return f"{prefix}Just to make sure we send this to the right team, which one fits best?"
+            return f"{prefix}Just to make sure I guide you properly, which of these fits best?"
         if lane == "human":
-            return (
-                f"{prefix}Thank you for reaching out. A support team member will review "
-                "your message and assist you shortly."
+            # Give the intent-specific helpful answer first when available, then note human review.
+            base_reply = (
+                self.replies.get(intent)
+                or self.replies.get(desk)
+                or f"{prefix}We have routed your message to our {desk} team so they can assist you."
             )
-        return self.replies.get(
-            intent,
-            f"{prefix}We have routed your message to our {desk} team so they can assist you.",
+            return f"{base_reply} A team member will review it."
+        return (
+            self.replies.get(intent)
+            or self.replies.get(desk)
+            or f"{prefix}We have routed your message to our {desk} team so they can assist you."
         )
 
     def get_question_label(self, intent: str) -> str:

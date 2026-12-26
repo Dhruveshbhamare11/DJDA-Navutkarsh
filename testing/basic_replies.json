@@ -1,0 +1,165 @@
+[
+  {
+    "type": "greeting",
+    "examples": [
+      "hi",
+      "hello",
+      "hey",
+      "good morning",
+      "good afternoon",
+      "good evening",
+      "namaste",
+      "hi sir",
+      "hello there"
+    ],
+    "reply": "Hi! I can help with cards, payments, transfers, top-ups, cash and your account. What happened?",
+    "show_topics": true
+  },
+  {
+    "type": "how_are_you",
+    "examples": [
+      "how are you",
+      "how r u",
+      "kaise ho",
+      "whats up"
+    ],
+    "reply": "I'm doing fine, thanks. What can I help you with today?",
+    "show_topics": false
+  },
+  {
+    "type": "identity",
+    "examples": [
+      "who are you",
+      "what are you",
+      "what is your name",
+      "are you a bot",
+      "are you human"
+    ],
+    "reply": "I'm IntentFit, an automated assistant. I send your question to the right support team, and urgent cases go to a person.",
+    "show_topics": false
+  },
+  {
+    "type": "capability",
+    "examples": [
+      "what can you do",
+      "how can you help me",
+      "what do you do",
+      "what can i ask"
+    ],
+    "reply": "I can take questions about cards, payments, refunds, transfers, top-ups, cash and ATMs, currency exchange and your account.",
+    "show_topics": true
+  },
+  {
+    "type": "help",
+    "examples": [
+      "help",
+      "help me",
+      "i need help",
+      "i have a problem",
+      "i have a question",
+      "madad chahiye"
+    ],
+    "reply": "Of course. Tell me what happened in one sentence, or pick a topic below.",
+    "show_topics": true
+  },
+  {
+    "type": "human",
+    "examples": [
+      "talk to a human",
+      "i want to talk to a person",
+      "connect me to an agent",
+      "customer care",
+      "call me"
+    ],
+    "reply": "Sure. Pick the closest topic below, or describe the problem in one sentence, so the right person gets it.",
+    "show_topics": true
+  },
+  {
+    "type": "language",
+    "examples": [
+      "do you speak hindi",
+      "hindi me baat karo",
+      "can you speak hindi"
+    ],
+    "reply": "I understand English best. Aap topic neeche se chun sakte hain / You can pick a topic below.",
+    "show_topics": true
+  },
+  {
+    "type": "privacy",
+    "examples": [
+      "is this safe",
+      "is my data safe",
+      "can i share my otp",
+      "can i share my pin"
+    ],
+    "reply": "Never share your PIN, OTP, CVV, password or full card number here or with anyone.",
+    "show_topics": false
+  },
+  {
+    "type": "hours_contact",
+    "examples": [
+      "what are your working hours",
+      "when are you open",
+      "what is your phone number",
+      "how do i contact you"
+    ],
+    "reply": "I don't have confirmed hours or phone numbers here. Please check your bank's official app or website. For cyber fraud in India, call 1930.",
+    "show_topics": false
+  },
+  {
+    "type": "thanks",
+    "examples": [
+      "thanks",
+      "thank you",
+      "ok thanks",
+      "thank you so much",
+      "great thanks"
+    ],
+    "reply": "You're welcome. If anything else comes up, just type it here.",
+    "show_topics": false
+  },
+  {
+    "type": "bye",
+    "examples": [
+      "bye",
+      "goodbye",
+      "see you",
+      "good night"
+    ],
+    "reply": "Take care. Never share your PIN or OTP with anyone.",
+    "show_topics": false
+  },
+  {
+    "type": "complaint_about_bot",
+    "examples": [
+      "you are useless",
+      "this is not helping",
+      "bad service"
+    ],
+    "reply": "I'm sorry this hasn't helped. Pick a topic below or tell me what went wrong, so a team member can look.",
+    "show_topics": true
+  },
+  {
+    "type": "off_topic",
+    "examples": [
+      "what is the weather",
+      "tell me a joke",
+      "who won the match"
+    ],
+    "reply": "I can only help with banking support. What can I help you with there?",
+    "show_topics": true
+  },
+  {
+    "type": "unclear",
+    "examples": [
+      "ok",
+      "yes",
+      "no",
+      "hmm",
+      "test",
+      "asdf"
+    ],
+    "reply": "I didn't quite get that. Tell me what happened, or pick a topic below.",
+    "show_topics": true
+  }
+]

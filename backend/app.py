@@ -130,9 +130,19 @@ def _route_message_core(
     auto_threshold: float | None = None,
     customer_id: Optional[str] = None,
     language: Optional[str] = "en",
+    last_intent: Optional[str] = None,
+    last_desk: Optional[str] = None,
 ) -> RouteResponse:
     return route_message_core(
-        message, predictor, replies_store, case_store, auto_threshold, customer_id, language
+        message,
+        predictor,
+        replies_store,
+        case_store,
+        auto_threshold,
+        customer_id,
+        language,
+        last_intent,
+        last_desk,
     )
 
 
@@ -140,7 +150,12 @@ def _route_message_core(
 def post_route(payload: RouteRequest) -> RouteResponse:
     """Mask secrets, predict intents, apply 5-step lane rules, and track repeat contacts."""
     return _route_message_core(
-        payload.message, payload.auto_threshold, payload.customer_id, payload.language
+        payload.message,
+        payload.auto_threshold,
+        payload.customer_id,
+        payload.language,
+        payload.last_intent,
+        payload.last_desk,
     )
 
 

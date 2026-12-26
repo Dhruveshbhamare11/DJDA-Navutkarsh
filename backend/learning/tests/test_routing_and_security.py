@@ -3,7 +3,7 @@
 import unittest
 
 from backend.app import app
-from backend.routing import build_shortlist, choose_lane, get_desk
+from backend.routing import build_shortlist, choose_lane, get_desk, has_red_word
 from backend.security import mask_secrets
 
 
@@ -17,6 +17,34 @@ class TestSecurityAndRouting(unittest.TestCase):
         self.assertNotIn("1234", masked)
         self.assertNotIn("987654", masked)
         self.assertIn("****", masked)
+
+    def test_mask_secrets_extended_patterns_and_preserves_amounts_years(self) -> None:
+        raw = (
+            "4321 is my otp, my password is Secret123, account 123456789012, "
+            "aadhaar 1234 5678 9012, sent 5000 in 2026"
+        )
+        masked = mask_secrets(raw)
+        self.assertNotIn("4321", masked)
+        self.assertNotIn("Secret123", masked)
+        self.assertNotIn("123456789012", masked)
+        self.assertNotIn("9012", masked)
+        self.assertIn("5000", masked)
+        self.assertIn("2026", masked)
+
+    def test_red_phrases_apostrophes_and_negations(self) -> None:
+        for phrase in (
+            "i didn\u2019t authorise this payment",
+            "didnt make this transfer",
+            "without my permission",
+            "my card is missing",
+            "someone withdrew cash",
+            "money was taken from account",
+            "paise kat gaye without consent",
+        ):
+            self.assertTrue(has_red_word(phrase), f"Expected red for: {phrase}")
+        self.assertFalse(has_red_word("no fraud here just checking fees"))
+        # Known false positive documented in Phase 1: "I didn't make it to the ATM"
+        self.assertTrue(has_red_word("I didn't make it to the ATM"))
 
     def test_get_desk_maps_all_eight_desks(self) -> None:
         cases = {

@@ -5,15 +5,15 @@
     "harm_score_mean": 0.3925324675324675
   },
   "fine_tuned": {
-    "accuracy": 0.9275974025974026,
-    "macro_f1": 0.9273487847189156,
-    "ece_before_T": 0.016451335780612874,
-    "ece_after_T": 0.01642687615345827,
-    "shortlist_coverage": 0.9470779220779221,
-    "average_shortlist_size": 1.0883116883116883,
-    "temperature": 1.0003321170806885,
-    "qhat": 0.8689558506011963,
-    "harm_score_auto_only_mean": 0.10097402597402598,
-    "harm_score_with_lanes_mean": 0.08230519480519481
+    "accuracy": 0.9324675324675324,
+    "macro_f1": 0.932394548105428,
+    "ece_before_T": 0.01330675922043914,
+    "ece_after_T": 0.009002409585110525,
+    "shortlist_coverage": 0.9571428571428572,
+    "average_shortlist_size": 1.0922077922077922,
+    "temperature": 0.9565995335578918,
+    "qhat": 0.8514283895492554,
+    "harm_score_auto_only_mean": 0.08344155844155844,
+    "harm_score_with_lanes_mean": 0.07061688311688312
   }
 }

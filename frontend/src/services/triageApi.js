@@ -1,7 +1,7 @@
 import { maskSensitiveTokens } from "../utils/maskSecrets.js";
 import { SAMPLE_INTENT_CATALOG, SAMPLE_RUSH_HOUR_ROWS } from "../data/sampleData.js";
 
-const REQUEST_TIMEOUT_MS = 3500;
+const REQUEST_TIMEOUT_MS = 8000;
 
 /**
  * Helper to perform JSON fetch with a strict timeout.
@@ -214,7 +214,13 @@ export async function resetCases() {
   return await fetchWithTimeout("/case/reset", { method: "POST" });
 }
 
-export async function routeCustomerMessage(rawMessage, autoThreshold, customerId, language = "en") {
+export async function routeCustomerMessage(
+  rawMessage,
+  autoThreshold,
+  customerId,
+  language = "en",
+  context = null
+) {
   const masked = maskSensitiveTokens(rawMessage);
   try {
     const payload = { message: masked, language: language || "en" };
@@ -223,6 +229,12 @@ export async function routeCustomerMessage(rawMessage, autoThreshold, customerId
     }
     if (customerId) {
       payload.customer_id = customerId;
+    }
+    if (context?.lastIntent) {
+      payload.last_intent = context.lastIntent;
+    }
+    if (context?.lastDesk) {
+      payload.last_desk = context.lastDesk;
     }
     const data = await fetchWithTimeout("/route", {
       method: "POST",

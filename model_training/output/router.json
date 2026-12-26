@@ -78,11 +78,11 @@
     "wrong_amount_of_cash_received",
     "wrong_exchange_rate_for_cash_withdrawal"
   ],
-  "T": 1.0003321170806885,
-  "qhat": 0.8689558506011963,
+  "T": 0.9565995335578918,
+  "qhat": 0.8514283895492554,
   "cutoffs": {
     "red_fraud_prob": 0.2,
-    "human_min_top_prob": 0.4,
+    "human_min_top_prob": 0.25,
     "human_max_shortlist": 5,
     "auto_desk_conf": 0.85
   }

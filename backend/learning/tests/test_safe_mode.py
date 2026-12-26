@@ -73,8 +73,42 @@ class TestSafeMode(unittest.TestCase):
             post_safemode(SafeModeRequest(on=False))
 
     def test_prediction_timeout_triggers_safe_mode_without_500(self) -> None:
-        with patch("backend.app.predictor.predict_probs", side_effect=RuntimeError("Prediction timed out (> 2.0s)")):
+        with patch("backend.app.predictor.predict_probs", side_effect=RuntimeError("Prediction timed out (> 5.0s)")):
             res = post_route(RouteRequest(message="Where is my transfer?"))
             self.assertTrue(res.safe_mode)
             self.assertEqual(res.lane, "human")
             self.assertEqual(res.intent, "unknown")
+
+    def test_single_failure_does_not_stick_global_safe_mode_and_3_failures_recover(self) -> None:
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("INTENTFIT_MOCK", None)
+            pred = IntentPredictor(model_dir=Path("__missing__"))
+            # Simulate a loaded model so we can test failure counting & 30s recovery.
+            pred.model = object()
+            pred.tokenizer = object()
+            pred.safe_mode = False
+            pred.safe_reason = ""
+
+            with patch.object(pred, "_run_model_forward", side_effect=RuntimeError("boom")):
+                with self.assertRaises(RuntimeError):
+                    pred.predict_probs("Where is my card?")
+                self.assertFalse(pred.is_safe_mode)
+                self.assertEqual(pred.consecutive_failures, 1)
+
+                with self.assertRaises(RuntimeError):
+                    pred.predict_probs("Where is my card?")
+                self.assertFalse(pred.is_safe_mode)
+
+                with self.assertRaises(RuntimeError):
+                    pred.predict_probs("Where is my card?")
+                self.assertTrue(pred.is_safe_mode)
+                self.assertIn("3 consecutive", pred.safe_reason)
+
+            # Before 30s elapsed, recovery does not run; after 30s, a good prediction recovers.
+            pred._last_recovery_attempt = time.monotonic() - 31.0
+            with patch.object(pred, "_run_model_forward", return_value={"card_arrival": 0.95}):
+                probs = pred.predict_probs("Where is my card?")
+                self.assertEqual(probs["card_arrival"], 0.95)
+                self.assertFalse(pred.is_safe_mode)
+                self.assertEqual(pred.consecutive_failures, 0)
+                self.assertEqual(pred.safe_reason, "")

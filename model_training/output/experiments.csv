@@ -10,3 +10,11 @@ E1_s43,43,False,3e-05,32,1,0.0,1.0,False,0.0,9,6,0.924623,0.927775,2.944,1.472,C
 E1_s44,44,False,3e-05,32,1,0.0,1.0,False,0.0,9,6,0.919598,0.923137,2.944,1.477,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E1_s44
 E6_s43,43,False,3e-05,32,1,0.0,1.0,False,0.7,10,8,0.924623,0.925878,4.635,2.042,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E6_s43
 E6_s44,44,False,3e-05,32,1,0.0,1.0,False,0.7,9,6,0.925628,0.926685,4.097,2.05,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E6_s44
+E6_repro_s44,44,False,3e-05,32,1,0.0,1.0,False,0.7,9,6,0.925628,0.926685,4.304,2.05,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E6_repro_s44
+E7_eps05_s42,42,False,3e-05,32,1,0.0,1.0,False,0.7,10,9,0.927638,0.929915,8.265,2.387,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E7_eps05_s42
+E7_eps10_s42,42,False,3e-05,32,1,0.0,1.0,False,0.7,10,8,0.930653,0.933883,8.853,2.387,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E7_eps10_s42
+E8_supcon_s42,42,False,3e-05,32,1,0.0,1.0,False,0.7,10,10,0.920603,0.923839,7.638,2.114,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E8_supcon_s42
+E9_avg3_s42,42,False,3e-05,32,1,0.0,1.0,False,0.7,7,4,0.921608,0.923935,3.161,2.048,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E9_avg3_s42
+E11_chataug_s42,42,False,3e-05,32,1,0.0,1.0,True,0.7,10,10,0.924623,0.925354,4.57,2.067,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E11_chataug_s42
+E7_eps10_s43,43,False,3e-05,32,1,0.0,1.0,False,0.7,10,8,0.935678,0.937538,7.516,2.383,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E7_eps10_s43
+E7_eps10_s44,44,False,3e-05,32,1,0.0,1.0,False,0.7,10,8,0.931658,0.933476,7.52,2.389,C:\Users\Dhruvesh\DJDA-Navutkarsh\model_training\checkpoints\E7_eps10_s44

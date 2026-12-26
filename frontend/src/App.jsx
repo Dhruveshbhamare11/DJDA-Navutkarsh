@@ -116,6 +116,9 @@ export function App() {
     if (typeof outcome.safe_mode === "boolean") {
       setBackendStatus((prev) => ({ ...prev, safe_mode: outcome.safe_mode }));
     }
+    if (outcome.smalltalk) {
+      return;
+    }
     setRoutedTickets((prev) => [outcome, ...prev]);
   }, []);
 

@@ -16,7 +16,9 @@ from backend.routing import get_desk
 
 # Local directory where Person 1's fine-tuned DistilBERT weights are placed.
 _DEFAULT_MODEL_DIR = Path(__file__).resolve().parent / "model"
-_PREDICT_TIMEOUT_SECS = 2.0
+_PREDICT_TIMEOUT_SECS = 5.0
+_MAX_CONSECUTIVE_FAILURES = 3
+_RECOVERY_INTERVAL_SECS = 30.0
 
 
 class IntentPredictor:
@@ -28,6 +30,8 @@ class IntentPredictor:
         self.safe_mode: bool = False
         self.manual_safe_mode: bool = False
         self.safe_reason: str = ""
+        self.consecutive_failures: int = 0
+        self._last_recovery_attempt: float = 0.0
         self.qhat: float = 0.65
         self.temperature: float = 1.0
         self.cutoffs: dict = {}
@@ -62,7 +66,12 @@ class IntentPredictor:
         if not config_file.is_file():
             self.mode = "model"
             self.safe_mode = True
-            self.safe_reason = f"Safe Mode: model missing at {self.model_dir}"
+            self.safe_reason = (
+                f"Safe Mode: model missing at {self.model_dir}. "
+                "Copy checkpoints/E6_s44/* (config.json, model.safetensors, tokenizer.json, "
+                "tokenizer_config.json) and output/router.json into backend/model/."
+            )
+            print(f"[IntentPredictor] ERROR: {self.safe_reason}")
             return
 
         try:
@@ -75,6 +84,8 @@ class IntentPredictor:
             raw_id2label = getattr(self.model.config, "id2label", {}) or {}
             self.id2label = {int(k): str(v) for k, v in raw_id2label.items()}
             self._load_calibration()
+            # Run one warm-up prediction so the first live request does not hit cold-start latency.
+            self._run_model_forward("Where is my card?")
             self.mode = "model"
             self.safe_mode = False
             self.safe_reason = ""
@@ -85,6 +96,7 @@ class IntentPredictor:
             self.mode = "model"
             self.safe_mode = True
             self.safe_reason = f"Safe Mode: failed to load model ({exc})"
+            print(f"[IntentPredictor] ERROR: {self.safe_reason}")
 
     def _load_calibration(self) -> None:
         """Read T, qhat, cutoffs, and labels from router.json (or calibration/metrics fallback)."""
@@ -124,13 +136,29 @@ class IntentPredictor:
             for idx, prob in enumerate(probs)
         }
 
+    def _record_failure(self, reason: str) -> None:
+        """Enter automatic Safe Mode only after 3 consecutive failures."""
+        self.consecutive_failures += 1
+        if self.consecutive_failures >= _MAX_CONSECUTIVE_FAILURES:
+            self.safe_mode = True
+            self.safe_reason = (
+                f"Safe Mode: {self.consecutive_failures} consecutive prediction failures ({reason})"
+            )
+            self._last_recovery_attempt = time.monotonic()
+
     def predict_probs(self, masked_message: str) -> dict[str, float]:
-        """Return {intent_name: probability}; raises in Safe Mode or on >2s timeout."""
+        """Return {intent_name: probability}; enters Safe Mode after 3 failures and retries every 30s."""
         if self.mode == "mock" and os.getenv("INTENTFIT_MOCK") == "1":
             return _mock_probabilities(masked_message)
 
-        if self.is_safe_mode or self.model is None or self.tokenizer is None:
+        if self.manual_safe_mode or self.model is None or self.tokenizer is None:
             raise RuntimeError(self.safe_reason or "Safe Mode is active")
+
+        if self.safe_mode:
+            now = time.monotonic()
+            if now - self._last_recovery_attempt < _RECOVERY_INTERVAL_SECS:
+                raise RuntimeError(self.safe_reason or "Safe Mode is active")
+            self._last_recovery_attempt = now
 
         t0 = time.perf_counter()
         future = self._executor.submit(self._run_model_forward, masked_message)
@@ -138,18 +166,21 @@ class IntentPredictor:
             result = future.result(timeout=_PREDICT_TIMEOUT_SECS)
             elapsed = time.perf_counter() - t0
             if elapsed > _PREDICT_TIMEOUT_SECS:
-                self.safe_mode = True
-                self.safe_reason = f"Safe Mode: prediction took {elapsed:.2f}s (> 2.0s)"
-                raise RuntimeError(self.safe_reason)
+                msg = f"prediction took {elapsed:.2f}s (> {_PREDICT_TIMEOUT_SECS:.1f}s)"
+                self._record_failure(msg)
+                raise RuntimeError(msg)
+            self.consecutive_failures = 0
+            if self.safe_mode:
+                self.safe_mode = False
+                self.safe_reason = ""
             return result
         except FuturesTimeoutError as exc:
-            self.safe_mode = True
-            self.safe_reason = "Safe Mode: prediction timed out (> 2.0s)"
-            raise RuntimeError(self.safe_reason) from exc
+            msg = f"prediction timed out (> {_PREDICT_TIMEOUT_SECS:.1f}s)"
+            self._record_failure(msg)
+            raise RuntimeError(msg) from exc
         except Exception as exc:
-            self.safe_mode = True
-            self.safe_reason = f"Safe Mode: prediction error ({exc})"
-            raise RuntimeError(self.safe_reason) from exc
+            self._record_failure(str(exc))
+            raise RuntimeError(str(exc)) from exc
 
     def list_intents(self) -> list[dict[str, str]]:
         """Return all known {intent, desk} pairs from loaded model or mock catalog."""
