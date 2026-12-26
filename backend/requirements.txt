@@ -2,4 +2,10 @@ fastapi
 uvicorn
 transformers
 torch
+python-multipart
+pypdf
+faster-whisper
+av<17
+sentencepiece
+sacremoses
 

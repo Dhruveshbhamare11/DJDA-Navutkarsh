@@ -35,6 +35,7 @@ class RouteRequest(BaseModel):
         description="Optional override for auto-routing confidence threshold",
     )
     customer_id: Optional[str] = Field(default=None, description="Optional demo customer id")
+    language: Optional[str] = Field(default="en", description="Customer-chosen language: en, hi, mr")
 
     @field_validator("message")
     @classmethod
@@ -50,6 +51,7 @@ class AnswerRequest(BaseModel):
     message: str = Field(..., description="Original customer message (max 500 chars)")
     intent: str = Field(..., min_length=1, description="Intent selected by customer")
     customer_id: Optional[str] = None
+    language: Optional[str] = "en"
     asked_question: Optional[str] = None
     confused_intents: Optional[list[str]] = None
 
@@ -100,6 +102,9 @@ class HelperCard(BaseModel):
     urgency: Literal["high", "normal"]
     reason: str
     collision_info: Optional[dict] = None
+    language: Optional[str] = None
+    original_message: Optional[str] = None
+    translated_message: Optional[str] = None
 
 
 class RouteResponse(BaseModel):

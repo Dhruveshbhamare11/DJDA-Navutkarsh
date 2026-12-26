@@ -13,6 +13,7 @@ build/
 # Model weights and large runtime/training artifacts (never committed)
 model/
 backend/model/
+backend/translation_models/
 backend/data/
 backend/corrections.csv
 model_training/checkpoints/

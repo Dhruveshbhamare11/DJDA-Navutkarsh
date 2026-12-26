@@ -214,10 +214,10 @@ export async function resetCases() {
   return await fetchWithTimeout("/case/reset", { method: "POST" });
 }
 
-export async function routeCustomerMessage(rawMessage, autoThreshold, customerId) {
+export async function routeCustomerMessage(rawMessage, autoThreshold, customerId, language = "en") {
   const masked = maskSensitiveTokens(rawMessage);
   try {
-    const payload = { message: masked };
+    const payload = { message: masked, language: language || "en" };
     if (typeof autoThreshold === "number") {
       payload.auto_threshold = autoThreshold;
     }
@@ -249,6 +249,7 @@ export async function submitClarifyingAnswer(rawMessage, chosenIntent, extras = 
         message: masked,
         intent: chosenIntent,
         customer_id: extras.customerId || null,
+        language: extras.language || "en",
         asked_question: extras.askedQuestion || null,
         confused_intents: extras.confusedIntents || null
       })
@@ -310,5 +311,61 @@ export async function loadRushHourReplay() {
     return { rows, isSample: false };
   } catch {
     return { rows: SAMPLE_RUSH_HOUR_ROWS, isSample: true };
+  }
+}
+
+export async function fetchFeatureFlags() {
+  try {
+    return await fetchWithTimeout("/features", { method: "GET" });
+  } catch {
+    return { file_upload: true, voice_input: false, multilingual: false };
+  }
+}
+
+export async function uploadMessagesFile(file, autoThreshold = null) {
+  const formData = new window.FormData();
+  formData.append("file", file);
+  if (autoThreshold !== null && autoThreshold !== undefined) {
+    formData.append("auto_threshold", String(autoThreshold));
+  }
+
+  const controller = new AbortController();
+  const timerId = setTimeout(() => controller.abort(), 30000);
+  try {
+    const response = await fetch("/upload", {
+      method: "POST",
+      body: formData,
+      signal: controller.signal
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload.detail || `HTTP ${response.status} from /upload`);
+    }
+    return payload;
+  } finally {
+    clearTimeout(timerId);
+  }
+}
+
+export async function transcribeAudio(audioBlob, language = "en") {
+  const formData = new window.FormData();
+  formData.append("audio", audioBlob, "recording.webm");
+  formData.append("language", language);
+
+  const controller = new AbortController();
+  const timerId = setTimeout(() => controller.abort(), 30000);
+  try {
+    const response = await fetch("/transcribe", {
+      method: "POST",
+      body: formData,
+      signal: controller.signal
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload.detail || "Could not transcribe audio. Please type your message.");
+    }
+    return payload;
+  } finally {
+    clearTimeout(timerId);
   }
 }

@@ -6,10 +6,13 @@ from fastapi import HTTPException
 
 from backend.collisions import resolve_question
 from backend.language_guard import BILINGUAL_TOPIC_OPTIONS, check_language_guard
+from backend.multilingual_copy import get_lang_text
+from backend.multilingual_pipeline import route_multilingual_message
 from backend.protection import compute_protection
 from backend.routing import RED_WORDS, choose_lane, get_desk
 from backend.schemas import AnswerRequest, RouteResponse
 from backend.security import mask_secrets
+from backend.translate import normalize_chat_language, normalize_devanagari_digits
 
 
 def has_red_word_safe(masked_message: str) -> bool:
@@ -94,10 +97,24 @@ def route_message_core(
     case_store,
     auto_threshold: float | None = None,
     customer_id: Optional[str] = None,
+    language: Optional[str] = "en",
 ) -> RouteResponse:
     """Shared routing pipeline used by POST /route and GET /rameshtest."""
-    # Always mask card numbers, PINs, and OTPs before any processing.
-    masked = mask_secrets(message)
+    # Convert Devanagari digits (०-९) to 0-9, then mask card numbers, PINs, and OTPs.
+    masked = mask_secrets(normalize_devanagari_digits(message))
+
+    multi_res = route_multilingual_message(
+        masked=masked,
+        language=language or "en",
+        predictor=predictor,
+        replies_store=replies_store,
+        auto_threshold=auto_threshold,
+        has_red_word_fn=has_red_word_safe,
+    )
+    if multi_res is not None:
+        return apply_repeat_intel(
+            multi_res, case_store, customer_id, masked, safe_mode=predictor.is_safe_mode
+        )
     if predictor.is_safe_mode:
         res = build_safe_mode_response(masked, predictor.safe_reason)
         return apply_repeat_intel(res, case_store, customer_id, masked, safe_mode=True)
@@ -207,12 +224,17 @@ def handle_answer_core(
         "picked": payload.intent,
     }
     if payload.intent == "none_of_these":
+        lang = normalize_chat_language(payload.language)
         repeat = case_store.move_answer_desk(payload.customer_id, masked, "Cards", "none_of_these")
         return RouteResponse(
             lane="human",
             intent="none_of_these",
             desk="Cards",
-            reply="Thank you for letting us know. A human support specialist will review your message.",
+            reply=(
+                get_lang_text(lang, "human_reply")
+                if lang in ("hi", "mr")
+                else "Thank you for letting us know. A human support specialist will review your message."
+            ),
             options=[],
             safe_mode=predictor.is_safe_mode,
             not_understood=False,

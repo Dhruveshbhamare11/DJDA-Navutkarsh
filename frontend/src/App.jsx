@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence, useScroll } from "framer-motion";
-import { checkBackendHealth, loadIntentCatalog, routeCustomerMessage } from "./services/triageApi.js";
+import { checkBackendHealth, fetchFeatureFlags, loadIntentCatalog, routeCustomerMessage } from "./services/triageApi.js";
 import { SAMPLE_INTENT_CATALOG, SAMPLE_PERSONA_PROMPTS } from "./data/sampleData.js";
 import { AmbientBackdrop } from "./components/AmbientBackdrop.jsx";
 import { HeroOverview } from "./components/HeroOverview.jsx";
 import { CustomerChatView } from "./components/CustomerChatView.jsx";
 import { AgentDeskView } from "./components/AgentDeskView.jsx";
 import { ControlRoomView } from "./components/ControlRoomView.jsx";
+import { FileUploadView } from "./components/FileUploadView.jsx";
 import { DemoTourOverlay } from "./components/DemoTourOverlay.jsx";
 
-const NAV_VIEWS = [
+const BASE_NAV_VIEWS = [
   { id: "overview", label: "Overview" },
   { id: "customer", label: "Customer Chat" },
+  { id: "upload", label: "Batch Upload", flag: "file_upload" },
   { id: "agent", label: "Agent Console" },
   { id: "control", label: "Control Room" }
 ];
@@ -66,6 +68,7 @@ export function App() {
   const [routedTickets, setRoutedTickets] = useState([]);
   const [intentCatalog, setIntentCatalog] = useState(SAMPLE_INTENT_CATALOG);
   const [backendStatus, setBackendStatus] = useState({ online: false, mode: "offline", safe_mode: false, reason: "" });
+  const [featureFlags, setFeatureFlags] = useState({ file_upload: true, voice_input: false, multilingual: false });
 
   const [demoOpen, setDemoOpen] = useState(false);
   const [demoStep, setDemoStep] = useState(0);
@@ -87,9 +90,14 @@ export function App() {
     let mounted = true;
     async function bootstrap() {
       try {
-        const [health, intents] = await Promise.all([checkBackendHealth(), loadIntentCatalog()]);
+        const [health, intents, flags] = await Promise.all([
+          checkBackendHealth(),
+          loadIntentCatalog(),
+          fetchFeatureFlags()
+        ]);
         if (!mounted) return;
         setBackendStatus(health);
+        if (flags) setFeatureFlags(flags);
         if (Array.isArray(intents) && intents.length > 0) {
           setIntentCatalog(intents);
         }
@@ -184,7 +192,7 @@ export function App() {
           </button>
 
           <nav className="center-pill-nav" aria-label="Primary workspace navigation">
-            {NAV_VIEWS.map((view) => {
+            {BASE_NAV_VIEWS.filter((v) => !v.flag || featureFlags[v.flag]).map((view) => {
               const isActive = activeTab === view.id;
               return (
                 <button
@@ -242,9 +250,15 @@ export function App() {
                 safeMode={backendStatus.safe_mode}
                 onRecordTicket={handleRecordTicket}
                 onOpenAgent={() => setActiveTab("agent")}
+                onOpenUpload={featureFlags.file_upload ? () => setActiveTab("upload") : null}
+                voiceEnabled={Boolean(featureFlags.voice_input)}
+                multilingualEnabled={Boolean(featureFlags.multilingual)}
                 demoDraft={demoOpen ? demoDraft : ""}
                 demoOutcome={demoOpen ? demoOutcome : null}
               />
+            )}
+            {activeTab === "upload" && featureFlags.file_upload && (
+              <FileUploadView key="upload" autoThreshold={autoThreshold} />
             )}
             {activeTab === "agent" && (
               <AgentDeskView key="agent" tickets={routedTickets} intentCatalog={intentCatalog} />

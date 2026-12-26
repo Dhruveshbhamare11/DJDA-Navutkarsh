@@ -4,18 +4,21 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from backend.cases import CaseStore
 from backend.explain import explain_why, flip_it
+from backend.feature_flags import is_feature_enabled, load_feature_flags
 from backend.harm_score import load_rushhour_rows
 from backend.pipeline import handle_answer_core, route_message_core
 from backend.predictor import IntentPredictor
 from backend.protection import compute_protection
 from backend.ramesh import run_ramesh_suite
 from backend.replies_loader import RepliesStore
+from backend.upload_handler import process_upload_batch
+from backend.voice import transcribe_audio_bytes
 from backend.schemas import (
     AnswerRequest,
     CaseActionRequest,
@@ -65,6 +68,45 @@ def get_health() -> HealthResponse:
     )
 
 
+@app.get("/features")
+def get_features() -> dict[str, bool]:
+    """Return current on/off switches for add-on features."""
+    return load_feature_flags()
+
+
+@app.post("/upload")
+async def post_upload(
+    file: UploadFile = File(...),
+    auto_threshold: Optional[float] = Form(default=None),
+) -> dict:
+    """Parse .txt/.csv/text .pdf in memory, mask secrets, and route each message."""
+    if not is_feature_enabled("file_upload"):
+        raise HTTPException(status_code=503, detail="File upload feature is currently disabled in config.")
+    raw_bytes = await file.read()
+    # customer_id=None ensures uploaded batches never count for repeat contacts.
+    return process_upload_batch(
+        filename=file.filename or "",
+        raw_bytes=raw_bytes,
+        route_fn=lambda msg: _route_message_core(msg, auto_threshold=auto_threshold, customer_id=None),
+    )
+
+
+@app.post("/transcribe")
+async def post_transcribe(
+    audio: UploadFile = File(...),
+    language: str = Form(default="en"),
+) -> dict:
+    """Transcribe browser audio locally via faster-whisper and delete audio immediately."""
+    if not is_feature_enabled("voice_input"):
+        raise HTTPException(status_code=503, detail="Voice input feature is currently disabled in config.")
+    audio_bytes = await audio.read()
+    return transcribe_audio_bytes(
+        audio_bytes=audio_bytes,
+        filename=audio.filename or "recording.webm",
+        language=language,
+    )
+
+
 @app.post("/safemode", response_model=SafeModeResponse)
 def post_safemode(payload: SafeModeRequest) -> SafeModeResponse:
     """Demo switch to turn Safe Mode on or off without restarting the server."""
@@ -85,16 +127,19 @@ def _route_message_core(
     message: str,
     auto_threshold: float | None = None,
     customer_id: Optional[str] = None,
+    language: Optional[str] = "en",
 ) -> RouteResponse:
     return route_message_core(
-        message, predictor, replies_store, case_store, auto_threshold, customer_id
+        message, predictor, replies_store, case_store, auto_threshold, customer_id, language
     )
 
 
 @app.post("/route", response_model=RouteResponse)
 def post_route(payload: RouteRequest) -> RouteResponse:
     """Mask secrets, predict intents, apply 5-step lane rules, and track repeat contacts."""
-    return _route_message_core(payload.message, payload.auto_threshold, payload.customer_id)
+    return _route_message_core(
+        payload.message, payload.auto_threshold, payload.customer_id, payload.language
+    )
 
 
 def _validate_known_intent(intent_name: str, allow_desk: bool = False) -> None:

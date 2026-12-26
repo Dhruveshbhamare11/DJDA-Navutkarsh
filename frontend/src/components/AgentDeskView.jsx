@@ -151,6 +151,16 @@ export function AgentDeskView({ tickets, intentCatalog }) {
                 </div>
               </div>
 
+              {activeCard.original_message && (
+                <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--surface-subcard)", fontSize: "0.78rem", color: "var(--text-mid)", display: "grid", gap: "3px" }}>
+                  <div><strong>Original ({activeCard.language || "hi/mr"}):</strong> {activeCard.original_message}</div>
+                  <div>
+                    <strong>English translation:</strong>{" "}
+                    {activeCard.translated_message || "Unavailable (routed safely to human review)"}
+                  </div>
+                </div>
+              )}
+
               {activeCard.collision_info && (
                 <div style={{ padding: "8px 10px", borderRadius: "10px", background: "var(--surface-subcard)", fontSize: "0.78rem", color: "var(--text-mid)", display: "grid", gap: "3px" }}>
                   <div><strong>Confused:</strong> {(activeCard.collision_info.confused || []).join(" vs ")}</div>

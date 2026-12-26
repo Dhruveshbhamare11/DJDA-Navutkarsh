@@ -5,6 +5,7 @@ import { maskSensitiveTokens } from "../utils/maskSecrets.js";
 import { routeCustomerMessage, submitClarifyingAnswer } from "../services/triageApi.js";
 import { LaneBadge } from "./LaneBadge.jsx";
 import { ProtectionClockCard } from "./ProtectionClockCard.jsx";
+import { VoiceMicControl } from "./VoiceMicControl.jsx";
 
 /**
  * Customer-facing support chat screen.
@@ -16,10 +17,14 @@ export function CustomerChatView({
   safeMode = false,
   onRecordTicket,
   onOpenAgent,
+  onOpenUpload = null,
+  voiceEnabled = false,
+  multilingualEnabled = false,
   demoDraft,
   demoOutcome
 }) {
   const [draftMessage, setDraftMessage] = useState(demoDraft || "");
+  const [voiceLanguage, setVoiceLanguage] = useState("en");
   const [customerId, setCustomerId] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
@@ -39,7 +44,7 @@ export function CustomerChatView({
       setErrorBanner("");
       setIsSending(true);
       try {
-        const outcome = await routeCustomerMessage(trimmed, autoThreshold, customerId || null);
+        const outcome = await routeCustomerMessage(trimmed, autoThreshold, customerId || null, voiceLanguage);
         setLatestOutcome(outcome);
         onRecordTicket(outcome);
       } catch (err) {
@@ -61,6 +66,7 @@ export function CustomerChatView({
       const cinfo = latestOutcome.helper_card?.collision_info;
       const updated = await submitClarifyingAnswer(latestOutcome.helper_card.message, chosenIntent, {
         customerId: customerId || null,
+        language: voiceLanguage,
         askedQuestion: cinfo?.asked || latestOutcome.reply,
         confusedIntents: cinfo?.confused || null
       });
@@ -179,6 +185,29 @@ export function CustomerChatView({
                 {hasRedactedSecrets ? "Sensitive digits masked as ****" : "Privacy guard active"}
               </span>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                {(voiceEnabled || multilingualEnabled) && (
+                  <VoiceMicControl
+                    language={voiceLanguage}
+                    onLanguageChange={setVoiceLanguage}
+                    showMic={voiceEnabled}
+                    disabled={isSending}
+                    onError={(msg) => setErrorBanner(msg)}
+                    onTranscript={(text) =>
+                      setDraftMessage((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text).slice(0, 500))
+                    }
+                  />
+                )}
+                {onOpenUpload && (
+                  <button
+                    type="button"
+                    className="ghost-btn"
+                    disabled={isSending}
+                    style={{ padding: "8px 14px", fontSize: "0.82rem" }}
+                    onClick={onOpenUpload}
+                  >
+                    Upload File
+                  </button>
+                )}
                 <button
                   type="button"
                   className="ghost-btn"

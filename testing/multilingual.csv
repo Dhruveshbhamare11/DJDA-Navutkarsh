@@ -1,0 +1,13 @@
+message,language,expected_desk
+I sent money to my sister two hours ago and it has not arrived,en,Transfers
+Someone stole my phone and used my card,en,Fraud and security
+My card was declined at the supermarket,en,Card payments and refunds
+I want to change my card PIN,en,Cards
+मेरा फोन चोरी हो गया और कार्ड भी चला गया,hi,Fraud and security
+मेरे खाते से धोखाधड़ी से पैसे कट गए,hi,Fraud and security
+मैंने पैसे भेजे थे लेकिन अभी तक नहीं पहुंचे,hi,Transfers
+मेरा कार्ड दुकान पर काम नहीं कर रहा है,hi,Card payments and refunds
+माझा फोन चोरीला गेला आणि कार्ड हरवले,mr,Fraud and security
+माझ्या खात्यात फसवणूक झाली आहे,mr,Fraud and security
+मी पाठवलेले पैसे अजून पोहोचले नाहीत,mr,Transfers
+माझे कार्ड दुकानात चालत नाही,mr,Card payments and refunds

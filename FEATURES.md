@@ -4,6 +4,7 @@
 **IntentFit** is a fintech customer-support router. Instead of letting a model guess blindly, it pairs a fine-tuned DistilBERT classifier (`77` banking intents, `92.76%` test accuracy) with **4 safety lanes** (`Red Alert`, `One Question`, `Auto Routed`, `Human Review`), **Safe Mode**, a **Hinglish/Hindi guard**, an **RBI Protection Clock**, and **Control Room** analytics.
 
 - **Headline result:** Cuts Harm Score by **79%** (`0.3925` baseline → `0.0823` per message with live lanes) at **`12.5 ms`** median CPU latency.
+- **Add-on features:** See [FEATURES_VOICE_UPLOAD_LANGUAGE.md](FEATURES_VOICE_UPLOAD_LANGUAGE.md) for **File Upload**, **Voice Input**, and **Multilingual (EN/HI/MR)**.
 - **Team owners:** **Dhruvesh** (Model), **Dipak** (Backend), **Jay** (Frontend), **Aditya** (Testing & Slides).
 
 ```mermaid
