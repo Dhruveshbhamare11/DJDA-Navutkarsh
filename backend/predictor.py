@@ -1,5 +1,7 @@
 """Model loader and CPU inference wrapper for Person 1's DistilBERT model/ (Step 6)."""
 
+from __future__ import annotations
+
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 import json
 import os

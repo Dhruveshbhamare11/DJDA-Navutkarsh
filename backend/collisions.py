@@ -1,5 +1,7 @@
 """Intent Collision Resolver loading validation-derived pairs from testing/collisions.json."""
 
+from __future__ import annotations
+
 import json
 from pathlib import Path
 

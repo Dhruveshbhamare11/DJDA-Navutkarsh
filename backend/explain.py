@@ -1,5 +1,7 @@
 """Explainability helpers for Step 9: Why (word-removal drop) and Flip It."""
 
+from __future__ import annotations
+
 from backend.predictor import IntentPredictor
 from backend.routing import choose_lane, get_desk
 from backend.security import mask_secrets

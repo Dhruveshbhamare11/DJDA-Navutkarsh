@@ -1,5 +1,7 @@
 """Rush Hour CSV loader and Harm Score calculator (Step 8)."""
 
+from __future__ import annotations
+
 import csv
 from pathlib import Path
 

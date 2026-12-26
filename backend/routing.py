@@ -1,5 +1,7 @@
 """Desk mapping and 5-step lane decision engine from PROJECT.md (Step 4)."""
 
+from __future__ import annotations
+
 from collections import defaultdict
 
 # Ordered desk rules: first matching keyword list wins.

@@ -1,5 +1,7 @@
 """Loader for Person 4's testing/replies.json with safe caring fallbacks (Step 5)."""
 
+from __future__ import annotations
+
 import json
 from pathlib import Path
 

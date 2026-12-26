@@ -1,5 +1,7 @@
 """Sample mock probabilities and helpers wired into Step 4 routing & security."""
 
+from __future__ import annotations
+
 from backend.routing import RED_WORDS, choose_lane, get_desk
 from backend.security import mask_secrets
 

@@ -1,5 +1,7 @@
 """FastAPI entry point for the IntentFit backend."""
 
+from __future__ import annotations
+
 import json
 from pathlib import Path
 from typing import Optional
