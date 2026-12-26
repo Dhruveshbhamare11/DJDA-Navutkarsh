@@ -1,5 +1,7 @@
 """In-memory batch file upload parser and router (.txt, .csv, text PDF)."""
 
+from __future__ import annotations
+
 import csv
 import io
 import time

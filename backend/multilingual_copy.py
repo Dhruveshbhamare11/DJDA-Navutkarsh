@@ -3,6 +3,8 @@
 Never machine-translated; reviewed by a teammate who speaks each language.
 """
 
+from __future__ import annotations
+
 MULTILINGUAL_COPY: dict[str, dict] = {
     "en": {
         "red_reply": "We have flagged this as urgent for our Fraud and Security specialists. A human team member is reviewing your message right away—please do not share any PIN or OTP.",

@@ -1,5 +1,7 @@
 """Feature flag loader for IntentFit add-on features."""
 
+from __future__ import annotations
+
 import json
 from pathlib import Path
 

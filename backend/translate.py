@@ -1,5 +1,7 @@
 """Local Hindi/Marathi -> English translation and Devanagari safety helpers."""
 
+from __future__ import annotations
+
 from pathlib import Path
 import re
 from typing import Optional

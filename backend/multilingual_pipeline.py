@@ -1,5 +1,7 @@
 """Multilingual routing pipeline for chosen Hindi ('hi') and Marathi ('mr') chats."""
 
+from __future__ import annotations
+
 from typing import Optional
 
 from backend.collisions import resolve_question

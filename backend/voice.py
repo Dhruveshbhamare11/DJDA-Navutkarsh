@@ -1,5 +1,7 @@
 """Local faster-whisper voice transcription with secret masking and temp-file cleanup."""
 
+from __future__ import annotations
+
 import os
 import re
 import tempfile
