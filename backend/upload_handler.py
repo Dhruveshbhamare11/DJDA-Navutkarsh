@@ -14,6 +14,7 @@ from pypdf import PdfReader
 from backend.schemas import MAX_MESSAGE_LENGTH
 from backend.security import mask_secrets
 
+# Enforce strict in-memory limits and pin red alerts first.
 MAX_UPLOAD_BYTES = 1 * 1024 * 1024  # 1 MB
 MAX_UPLOAD_MESSAGES = 200
 _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tiff", ".tif", ".svg"}
@@ -74,6 +75,7 @@ def _extract_pdf_messages(raw_bytes: bytes) -> list[str]:
             if cleaned:
                 lines.append(cleaned)
 
+    # Reject image-only or scanned PDFs rather than running unreliable OCR.
     if not lines:
         raise HTTPException(
             status_code=400,
@@ -134,6 +136,7 @@ def process_upload_batch(
     cut_rows: list[int] = []
     lane_counts = {"red": 0, "human": 0, "question": 0, "auto": 0}
 
+    # Count truncation before mask_secrets caps the string at 500 characters.
     for idx, original in enumerate(raw_messages, start=1):
         was_cut = len(original.strip()) > MAX_MESSAGE_LENGTH
         masked = mask_secrets(original)

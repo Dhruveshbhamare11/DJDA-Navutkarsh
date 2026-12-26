@@ -21,6 +21,7 @@ export function sanitizeCsvCell(value) {
   return str;
 }
 
+// Quote-aware CSV row parser so commas inside quoted messages stay intact.
 function splitCsvRow(line) {
   const cols = [];
   let cur = "";
@@ -45,6 +46,7 @@ function splitCsvRow(line) {
   return cols;
 }
 
+// Validate CSV header for required 'message' column and extract preview rows.
 function parseCsvPreviewLines(text) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (lines.length === 0) return { error: "CSV file is empty.", preview: [] };
@@ -62,6 +64,10 @@ function parseCsvPreviewLines(text) {
   return { error: "", preview };
 }
 
+/**
+ * Batch file upload screen (.txt, .csv, text .pdf).
+ * Validates limits client-side, previews masked lines, and exports formula-safe CSV.
+ */
 export function FileUploadView({ autoThreshold = null }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewRows, setPreviewRows] = useState([]);
@@ -70,6 +76,7 @@ export function FileUploadView({ autoThreshold = null }) {
   const [isUploading, setIsUploading] = useState(false);
   const [result, setResult] = useState(null);
 
+  // Validate size/extension and build a masked preview before sending to /upload.
   async function handleFileSelect(event) {
     const file = event.target.files?.[0] || null;
     setResult(null);
@@ -123,6 +130,7 @@ export function FileUploadView({ autoThreshold = null }) {
     setPreviewRows(parsed.preview.map((l) => maskSensitiveTokens(l)));
   }
 
+  // Submit selected file to POST /upload for in-memory batch routing.
   async function handleRunBatch() {
     if (!selectedFile || isUploading) return;
     setIsUploading(true);
@@ -137,6 +145,7 @@ export function FileUploadView({ autoThreshold = null }) {
     }
   }
 
+  // Export routed results to CSV with formula-injection neutralization.
   function handleDownloadCsv() {
     if (!result?.rows?.length) return;
     const header = ["message", "intent", "desk", "lane", "reason"].join(",");

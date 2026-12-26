@@ -3,6 +3,10 @@ import { transcribeAudio } from "../services/triageApi.js";
 
 const MAX_RECORD_SECONDS = 30;
 
+/**
+ * Browser MediaRecorder control + EN/HI/MR language selector for Customer Chat.
+ * Populates the draft box so the customer always reviews before sending.
+ */
 export function VoiceMicControl({
   language = "en",
   onLanguageChange,
@@ -20,6 +24,7 @@ export function VoiceMicControl({
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
 
+  // Clean up timer and active microphone tracks when component unmounts.
   useEffect(() => {
     return () => {
       if (timerRef.current) window.clearInterval(timerRef.current);
@@ -29,6 +34,7 @@ export function VoiceMicControl({
     };
   }, []);
 
+  // Stop recording early or when the 30-second safety cap expires.
   function stopRecording() {
     if (timerRef.current) {
       window.clearInterval(timerRef.current);
@@ -40,8 +46,10 @@ export function VoiceMicControl({
     setIsRecording(false);
   }
 
+  // Request mic permission, record up to 30s, and transcribe locally on stop.
   async function startRecording() {
     if (disabled || isTranscribing) return;
+    // Fail gracefully if the browser lacks MediaRecorder support.
     if (!window.navigator.mediaDevices?.getUserMedia || typeof window.MediaRecorder === "undefined") {
       onError?.("Microphone recording is not supported in this browser. Please type your message.");
       return;
@@ -62,6 +70,7 @@ export function VoiceMicControl({
         }
       };
 
+      // Release hardware mic immediately once recording stops.
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
@@ -74,6 +83,7 @@ export function VoiceMicControl({
           return;
         }
 
+        // Send audio to local faster-whisper endpoint; never auto-submit chat.
         setIsTranscribing(true);
         try {
           const res = await transcribeAudio(blob, language);
@@ -89,6 +99,7 @@ export function VoiceMicControl({
         }
       };
 
+      // Enforce 30s maximum recording duration via 1-second countdown.
       recorder.start();
       setIsRecording(true);
       setSecondsLeft(MAX_RECORD_SECONDS);

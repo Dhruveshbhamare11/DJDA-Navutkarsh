@@ -35,8 +35,10 @@ def route_multilingual_message(
     if lang not in ("hi", "mr") or not has_devanagari(masked):
         return None
 
+    # Check red words on original Devanagari text BEFORE translation so safety never depends on MT.
     orig_red = has_multilingual_red_word(masked, lang) or has_red_word_fn(masked)
 
+    # Degrade safely to human (or red if urgent keyword matched) if translation is off or fails.
     if not is_feature_enabled("multilingual") or predictor.is_safe_mode:
         lane = "red" if orig_red else "human"
         desk = "Fraud and security" if orig_red else "Cards"
@@ -94,6 +96,7 @@ def route_multilingual_message(
             },
         )
 
+    # Re-check red words on the English translation before DistilBERT classification.
     trans_red = has_red_word_fn(translated)
     probs = predictor.predict_probs(translated)
     default_auto = float(predictor.cutoffs.get("auto_desk_conf", 0.90))
