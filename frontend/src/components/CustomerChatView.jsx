@@ -258,14 +258,16 @@ export function CustomerChatView({
           {latestOutcome && latestOutcome.lane === "question" && (
             <motion.div
               key="question-card"
-              className="glass-card panel-pad"
+              className="glass-card panel-pad risk-card-question"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", flexWrap: "wrap", gap: "8px" }}>
                 <LaneBadge lane={latestOutcome.lane} />
-                <span style={{ color: "var(--text-mid)", fontSize: "0.86rem" }}>Quick check</span>
+                <span style={{ color: "#fde68a", fontSize: "0.84rem", fontWeight: 700 }}>
+                  Quick Check Needed · Clarifying before routing
+                </span>
               </div>
               <p style={{ fontSize: "1.06rem", lineHeight: 1.55, margin: "0 0 14px" }}>{latestOutcome.reply}</p>
               <div className="split-two" style={{ gap: "10px" }}>
@@ -287,52 +289,85 @@ export function CustomerChatView({
             </motion.div>
           )}
 
-          {latestOutcome && latestOutcome.lane !== "question" && (
-            <motion.div
-              key={`all-set-${latestOutcome.intent}`}
-              className="glass-card all-set-card"
-              style={{ perspective: "900px" }}
-              initial={{ opacity: 0, y: 14, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.35 }}
-            >
-              <svg viewBox="0 0 500 260" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", opacity: 0.5 }} aria-hidden="true">
-                <motion.path
-                  d="M -20 40 C 120 120, 180 210, 260 270"
-                  fill="none"
-                  stroke="#ea7352"
-                  strokeWidth="1.5"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.9, ease: "easeOut" }}
-                />
-                <motion.path
-                  d="M 220 260 C 310 190, 410 155, 520 170"
-                  fill="none"
-                  stroke="#ea7352"
-                  strokeWidth="1.5"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.9, delay: 0.15, ease: "easeOut" }}
-                />
-              </svg>
+          {latestOutcome && latestOutcome.lane !== "question" && (() => {
+            const lane = latestOutcome.lane || "human";
+            const isRed = lane === "red";
+            const isAuto = lane === "auto";
+            const riskClass = isRed ? "risk-card-red" : isAuto ? "risk-card-auto" : "risk-card-human";
+            const ringClass = isRed ? "ring-red" : isAuto ? "ring-auto" : "ring-human";
+            const ringIcon = isRed ? "⚠" : isAuto ? "✓" : "↗";
+            const arcColor = isRed ? "#fb7185" : isAuto ? "#34d399" : "#a5b4fc";
+            const headline = isRed
+              ? "High Risk Detected — Priority Protection"
+              : isAuto
+              ? "You’re all set!"
+              : "Sent to a Human Specialist";
 
+            return (
               <motion.div
-                className="all-set-ring"
-                aria-hidden="true"
-                initial={{ rotateY: -95, scale: 0.7 }}
-                animate={{ rotateY: 0, scale: 1 }}
-                transition={{ type: "spring", stiffness: 200, damping: 18 }}
+                key={`all-set-${lane}-${latestOutcome.intent}`}
+                className={`glass-card all-set-card ${riskClass}`}
+                style={{ perspective: "900px" }}
+                initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.35 }}
               >
-                ✓
-              </motion.div>
+                <svg viewBox="0 0 500 260" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", opacity: 0.5 }} aria-hidden="true">
+                  <motion.path
+                    d="M -20 40 C 120 120, 180 210, 260 270"
+                    fill="none"
+                    stroke={arcColor}
+                    strokeWidth="1.5"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.9, ease: "easeOut" }}
+                  />
+                  <motion.path
+                    d="M 220 260 C 310 190, 410 155, 520 170"
+                    fill="none"
+                    stroke={arcColor}
+                    strokeWidth="1.5"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.9, delay: 0.15, ease: "easeOut" }}
+                  />
+                </svg>
 
-              <LaneBadge lane={latestOutcome.lane} />
-              <h3 className="hero-headline" style={{ fontSize: "1.8rem" }}>You’re all set!</h3>
-              <p style={{ color: "var(--text-mid)", maxWidth: "420px", lineHeight: 1.55, margin: 0 }}>
-                {latestOutcome.reply}
-              </p>
+                <motion.div
+                  className={`all-set-ring ${ringClass}`}
+                  aria-hidden="true"
+                  initial={{ rotateY: -95, scale: 0.7 }}
+                  animate={{ rotateY: 0, scale: 1 }}
+                  transition={{ type: "spring", stiffness: 200, damping: 18 }}
+                >
+                  {ringIcon}
+                </motion.div>
+
+                <LaneBadge lane={lane} />
+                <h3 className="hero-headline" style={{ fontSize: "1.75rem" }}>{headline}</h3>
+
+                {isRed && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: "10px 16px",
+                      borderRadius: "12px",
+                      background: "rgba(244, 63, 94, 0.2)",
+                      border: "1px solid rgba(254, 205, 211, 0.35)",
+                      color: "#ffe4e6",
+                      fontSize: "0.88rem",
+                      fontWeight: 700,
+                      maxWidth: "460px"
+                    }}
+                  >
+                    High Risk Alert: Escalated to Fraud &amp; Security (+10 Harm Points Prevented). Do not share any PIN or OTP.
+                  </div>
+                )}
+
+                <p style={{ color: "var(--text-mid)", maxWidth: "440px", lineHeight: 1.55, margin: 0 }}>
+                  {latestOutcome.reply}
+                </p>
               <div className="tabular-mono" style={{ fontSize: "0.78rem", color: "var(--text-low)" }}>
                 Desk: {latestOutcome.desk} · Masked: {latestOutcome.helper_card?.message}
                 {latestOutcome.repeat && ` · Case ${latestOutcome.repeat.case_id} (Contact #${latestOutcome.repeat.contact_count})`}
@@ -368,8 +403,9 @@ export function CustomerChatView({
                   </motion.button>
                 )}
               </div>
-            </motion.div>
-          )}
+              </motion.div>
+            );
+          })()}
         </AnimatePresence>
       </div>
     </motion.section>

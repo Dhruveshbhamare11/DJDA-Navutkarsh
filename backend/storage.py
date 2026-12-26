@@ -1,5 +1,7 @@
 """Masked feedback persistence to corrections.csv (Step 7)."""
 
+from __future__ import annotations
+
 import csv
 from datetime import datetime, timezone
 from pathlib import Path

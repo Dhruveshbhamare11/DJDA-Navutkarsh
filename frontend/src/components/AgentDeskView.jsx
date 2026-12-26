@@ -78,7 +78,7 @@ export function AgentDeskView({ tickets, intentCatalog }) {
           Customer Queue (0) — Send a message in Customer Chat to inspect its 3-column Agent Console dossier here.
         </div>
       ) : (
-        <div className="glass-card agent-three-col">
+        <div className={`glass-card agent-three-col ${activeTicket?.lane === "red" ? "risk-card-red" : activeTicket?.lane === "question" ? "risk-card-question" : activeTicket?.lane === "auto" ? "risk-card-auto" : "risk-card-human"}`}>
           {/* Left Column: Customer Queue */}
           <aside className="agent-col-left" style={{ perspective: "900px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>

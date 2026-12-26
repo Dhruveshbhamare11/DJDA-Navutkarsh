@@ -322,3 +322,49 @@ body {
   padding: 6px 2px;
   cursor: pointer;
 }
+
+/* Risk-Adaptive Smoked Glass Card States */
+.risk-card-red {
+  background: linear-gradient(155deg, rgba(244, 63, 94, 0.2) 0%, rgba(15, 18, 28, 0.62) 100%);
+  border-color: rgba(244, 63, 94, 0.55);
+  box-shadow: 0 24px 60px rgba(244, 63, 94, 0.2), inset 0 1px 0 rgba(254, 205, 211, 0.3);
+}
+
+.risk-card-question {
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.18) 0%, rgba(15, 18, 28, 0.62) 100%);
+  border-color: rgba(251, 191, 36, 0.5);
+  box-shadow: 0 24px 60px rgba(245, 158, 11, 0.14), inset 0 1px 0 rgba(253, 230, 138, 0.28);
+}
+
+.risk-card-auto {
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.16) 0%, rgba(15, 18, 28, 0.62) 100%);
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow: 0 24px 60px rgba(16, 185, 129, 0.12), inset 0 1px 0 rgba(167, 243, 208, 0.26);
+}
+
+.risk-card-human {
+  background: linear-gradient(155deg, rgba(129, 140, 248, 0.18) 0%, rgba(15, 18, 28, 0.62) 100%);
+  border-color: rgba(165, 180, 252, 0.45);
+  box-shadow: 0 24px 60px rgba(99, 102, 241, 0.14), inset 0 1px 0 rgba(199, 210, 254, 0.26);
+}
+
+.all-set-ring.ring-red {
+  border-color: #fb7185;
+  background: rgba(244, 63, 94, 0.22);
+  color: #fecdd3;
+  box-shadow: 0 0 38px rgba(244, 63, 94, 0.4);
+}
+
+.all-set-ring.ring-auto {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  box-shadow: 0 0 34px rgba(16, 185, 129, 0.3);
+}
+
+.all-set-ring.ring-human {
+  border-color: #a5b4fc;
+  background: rgba(129, 140, 248, 0.18);
+  color: #c7d2fe;
+  box-shadow: 0 0 34px rgba(129, 140, 248, 0.3);
+}
