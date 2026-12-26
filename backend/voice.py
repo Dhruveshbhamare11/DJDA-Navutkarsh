@@ -104,6 +104,15 @@ def transcribe_audio_bytes(
             vad_filter=True,
         )
         raw_text = " ".join(seg.text.strip() for seg in segments if seg.text).strip()
+        if not raw_text:
+            # Retry without Silero VAD so quiet or short laptop-mic recordings are not dropped.
+            segments_retry, _ = model.transcribe(
+                tmp_path,
+                language=lang_code,
+                beam_size=1,
+                vad_filter=False,
+            )
+            raw_text = " ".join(seg.text.strip() for seg in segments_retry if seg.text).strip()
     except HTTPException:
         raise
     except Exception as exc:
