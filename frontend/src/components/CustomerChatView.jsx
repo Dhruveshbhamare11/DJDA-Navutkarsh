@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { SAMPLE_PERSONA_PROMPTS } from "../data/sampleData.js";
 import { maskSensitiveTokens } from "../utils/maskSecrets.js";
